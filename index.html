@@ -1,0 +1,1940 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Dashboard - Instituto Caldeira</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a1a1a; /* Fundo preto institucional */
+            color: #ffffff; /* Texto claro */
+        }
+        .bg-card {
+            background-color: #2d2d2d; /* Cinza escuro para cards */
+        }
+        .timeline-bar {
+            transition: width 0.3s ease, left 0.3s ease;
+            height: 24px;
+            border-radius: 4px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+            position: absolute;
+            display: flex;
+            align-items: center;
+            padding-left: 8px;
+            font-size: 0.75rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: #1a1a1a; /* Cor de texto escuro para contraste no verde neon */
+            font-weight: 600;
+        }
+        .gantt-row {
+            min-height: 55px; 
+            border-bottom: 1px solid #444; /* Linha de divisão escura */
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+        .gantt-row:hover {
+            background-color: #383838;
+        }
+        /* Estilo para Sub-tarefas */
+        .task-row {
+            min-height: 40px; 
+            background-color: #333333 !important; /* Fundo mais escuro para tasks */
+            border-bottom: 1px dashed #444; 
+        }
+        .task-row:hover {
+            background-color: #444444 !important;
+        }
+
+        /* Ajuste para inputs no tema escuro */
+        input[type="text"], input[type="date"], select, textarea {
+            background-color: #3f3f46; 
+            border-color: #52525b; 
+            color: #ffffff;
+        }
+        input[type="text"]:focus, input[type="date"]:focus, select:focus, textarea:focus {
+            border-color: #00ff00; /* Destaque verde neon */
+            box-shadow: 0 0 0 1px #00ff00;
+        }
+
+        /* Estilos do Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 50;
+        }
+        .modal-content {
+            background-color: #2d2d2d;
+            padding: 2rem;
+            border-radius: 1rem;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+            box-shadow: 0 10px 25px rgba(0, 255, 0, 0.2); /* Sombra verde neon */
+        }
+        .text-input-field { /* Usado para campos de leitura */
+            background-color: #4f4f4f;
+            padding: 8px;
+            border-radius: 6px;
+            color: #ffffff;
+            font-size: 0.875rem;
+        }
+        /* Novo estilo para o container de sub-tarefas */
+        .tasks-container {
+            display: flex;
+            flex-direction: column;
+            width: 100%; /* Ocupa a largura total */
+            position: relative; /* Mantém o posicionamento dentro do row do projeto */
+            min-height: 0;
+        }
+        /* Estilo para a área de clique de detalhes */
+        .project-details-area {
+            cursor: pointer;
+            padding: 8px 0; /* Padding interno para área de clique */
+            flex-grow: 1;
+            min-width: 0;
+        }
+        .project-details-area:hover {
+            background-color: rgba(0, 255, 0, 0.05); /* Leve destaque ao passar o mouse */
+        }
+
+        /* ESTILOS KANBAN */
+        .kanban-column {
+            min-width: 300px;
+            max-width: 300px;
+            background-color: #383838;
+            border-radius: 8px;
+            padding: 1rem;
+            height: fit-content;
+        }
+        .kanban-card {
+            background-color: #4f4f4f;
+            padding: 1rem;
+            border-radius: 6px;
+            margin-bottom: 0.75rem;
+            cursor: grab; /* Indica que é arrastável */
+            transition: transform 0.1s;
+            border-left: 5px solid;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+        .kanban-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 10px rgba(0,0,0,0.3);
+        }
+        .border-Planeado { border-color: #9ca3af; } /* Gray 400 */
+        .border-EmProgresso { border-color: #a3e635; } /* Lime 500 */
+        .border-Concluído { border-color: #10b981; } /* Emerald 600 */
+        .border-Atrasado { border-color: #ef4444; } /* Red 500 */
+        .drag-highlight {
+            border: 2px dashed #a3e635; /* Destaque verde neon ao arrastar */
+            background-color: #444444;
+        }
+        .tag-urgencia {
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.65rem;
+            font-weight: 700;
+            margin-left: 8px;
+        }
+        .bg-urgencia-Critica { background-color: #dc2626; color: white; } /* Red 600 */
+        .bg-urgencia-Alta { background-color: #f59e0b; color: #1a1a1a; } /* Amber 500 */
+        .bg-urgencia-Media { background-color: #10b981; color: #1a1a1a; } /* Emerald 600 */
+        .bg-urgencia-Baixa { background-color: #9ca3af; color: #1a1a1a; } /* Gray 400 */
+        /* Cores para o status no kanban */
+        .status-Planeado { color: #9ca3af; }
+        .status-EmProgresso { color: #a3e635; }
+        .status-Concluído { color: #10b981; }
+        .status-Atrasado { color: #ef4444; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <!-- Header com Logo e Título -->
+    <header class="mb-8 flex items-center space-x-4">
+        <!-- SVG do Logo do Caldeira (Baseado na imagem fornecida) -->
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" class="h-10 w-10 md:h-12 md:w-12">
+            <g fill="none" stroke="#00ff00" stroke-width="5">
+                <rect x="0" y="0" width="33.33" height="33.33"/>
+                <rect x="0" y="33.33" width="66.66" height="33.33"/>
+                <rect x="66.66" y="66.66" width="33.34" height="33.34"/>
+            </g>
+            <text x="10" y="24" font-family="Inter, sans-serif" font-size="20" fill="#00ff00">C</text>
+            <text x="28" y="24" font-family="Inter, sans-serif" font-size="20" fill="#00ff00">A</text>
+            <text x="46" y="24" font-family="Inter, sans-serif" font-size="20" fill="#00ff00">L</l>
+            <text x="64" y="24" font-family="Inter, sans-serif" font-size="20" fill="#00ff00">D</d>
+            <text x="82" y="24" font-family="Inter, sans-serif" font-size="20" fill="#00ff00">E</e>
+            <text x="10" y="47.33" font-family="Inter, sans-serif" font-size="20" fill="#00ff00">I</i</text>
+            <text x="28" y="47.33" font-family="Inter, sans-serif" font-size="20" fill="#00ff00">R</r></text>
+            <text x="46" y="47.33" font-family="Inter, sans-serif" font-size="20" fill="#00ff00">A</a</text>
+        </svg>
+        <div>
+            <h1 class="text-3xl font-extrabold text-lime-500">Project Dashboard</h1>
+            <p class="text-gray-400 mt-1">Gerenciamento Estratégico do Instituto Caldeira</p>
+        </div>
+    </header>
+
+    <main class="grid grid-cols-1 gap-8">
+        <!-- Seção Principal de Visualização e Filtros -->
+        <section class="col-span-1 bg-card p-6 rounded-xl shadow-2xl relative">
+            
+            <div class="flex justify-between items-start mb-4 pt-4 flex-wrap gap-4">
+                
+                <!-- Coluna de Ação e Gráfico de Status -->
+                <div class="flex flex-col gap-4 w-full md:w-auto md:flex-grow">
+                    <div class="flex justify-between items-center w-full md:justify-start md:space-x-4">
+                        <div class="flex items-center space-x-2">
+                            <button onclick="switchView('timeline')" id="view-timeline-btn" class="py-1 px-3 rounded-lg text-sm font-medium bg-lime-600 text-white">Linha do Tempo</button>
+                            <button onclick="switchView('kanban')" id="view-kanban-btn" class="py-1 px-3 rounded-lg text-sm font-medium bg-gray-600 text-white">Kanban</button>
+                        </div>
+                        <!-- Botão Adicionar Projeto -->
+                        <button onclick="openAddModal()" class="py-2 px-4 rounded-lg shadow-md text-sm font-medium text-black bg-lime-500 hover:bg-lime-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-lime-500 transition duration-150 ease-in-out focus:ring-offset-[#2d2d2d] z-50">
+                            + Adicionar Novo Projeto
+                        </button>
+                    </div>
+
+                    <!-- Gráfico de Status (Doughnut Chart) -->
+                    <div class="bg-[#383838] p-4 rounded-lg shadow-inner w-full md:w-[350px]">
+                        <h3 class="text-md font-semibold mb-2 text-white">Status dos Projetos</h3>
+                        <canvas id="status-chart" width="300" height="150"></canvas>
+                        <div id="status-legend" class="text-xs mt-2 text-gray-400"></div>
+                    </div>
+                </div>
+
+                <!-- FILTROS E ORDENAÇÃO (Alinhado à direita na área superior) -->
+                <div id="filter-area" class="flex flex-col gap-4 w-full md:w-auto md:flex-row">
+                    <div class="flex space-x-4">
+                        <div>
+                            <label for="studio-filter" class="block text-sm font-medium text-gray-400 mb-1">Filtrar por Estúdio</label>
+                            <select id="studio-filter" onchange="applyFilters()" class="bg-gray-700 p-2 rounded-lg border border-gray-600">
+                                <!-- Options populated by JS -->
+                            </select>
+                        </div>
+                        <div>
+                            <label for="responsible-filter" class="block text-sm font-medium text-gray-400 mb-1">Filtrar por Responsável</label>
+                            <select id="responsible-filter" onchange="applyFilters()" class="bg-gray-700 p-2 rounded-lg border border-gray-600">
+                                <!-- Options populated by JS -->
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label for="sort-by" class="block text-sm font-medium text-gray-400 mb-1">Ordenar Por</label>
+                        <select id="sort-by" onchange="applyFilters()" class="bg-gray-700 p-2 rounded-lg border border-gray-600">
+                            <option value="deadline">Prazo (Mais Próximo)</option>
+                            <option value="urgency">Urgência (Mais Alta)</option>
+                            <option value="name">Alfabético (Nome)</option>
+                            <option value="studio">Estúdio</option>
+                            <option value="responsible">Responsável</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <!-- FIM CONTROLES SUPERIORES -->
+
+
+            <!-- CONTEÚDO DA LINHA DO TEMPO (Gantt) -->
+            <div id="timeline-view">
+                <!-- Container que lida com a rolagem horizontal -->
+                <div id="gantt-chart-scroll-wrapper" class="relative overflow-x-auto">
+                    <div id="gantt-chart" class="min-w-full relative py-4">
+                        <!-- O JS agora insere o cabeçalho de meses e as linhas de projeto aqui -->
+                    </div>
+                </div>
+                
+                <p class="mt-4 text-sm text-gray-400">
+                    <span class="inline-block w-2 h-2 rounded-full bg-gray-500 mr-1"></span> Planeado 
+                    <span class="inline-block w-2 h-2 rounded-full bg-lime-500 mr-1 ml-3"></span> Em Progresso
+                    <span class="inline-block w-2 h-2 rounded-full bg-emerald-600 mr-1 ml-3"></span> Concluído
+                    <span class="inline-block w-2 h-2 rounded-full bg-red-500 mr-1 ml-3"></span> Atrasado
+                </p>
+            </div>
+
+            <!-- CONTEÚDO DO KANBAN -->
+            <div id="kanban-view" class="hidden">
+                 <div id="kanban-board" class="flex space-x-4 overflow-x-auto pb-4">
+                    <!-- Colunas Kanban serão renderizadas aqui -->
+                </div>
+            </div>
+        </section>
+    </main>
+    
+    <!-- NOVO MODAL PARA ADICIONAR PROJETO -->
+    <div id="add-project-modal-overlay" class="modal-overlay hidden" onclick="closeModal(event)">
+        <div id="add-modal-content" class="modal-content" onclick="event.stopPropagation()">
+            <button class="absolute top-4 right-4 text-gray-400 hover:text-lime-500" onclick="hideAddModal()">
+                <!-- Icone X -->
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+            
+            <h2 class="text-2xl font-bold mb-2 text-lime-500">Adicionar Novo Projeto</h2>
+            <p class="text-sm text-gray-400 mb-6">Preencha os detalhes e adicione tarefas iniciais (opcional).</p>
+            
+            <form id="add-form" onsubmit="addProject(event)" class="space-y-4">
+                
+                <!-- Detalhes do Projeto -->
+                <h3 class="text-lg font-semibold text-white pt-4 border-t border-gray-700">Detalhes Principais</h3>
+                <div>
+                    <label for="new-project-name" class="block text-sm font-medium text-gray-300">Nome do Projeto</label>
+                    <input type="text" id="new-project-name" required class="mt-1 block w-full rounded-lg border-gray-700 shadow-sm p-2 border focus:border-lime-500 focus:ring-lime-500">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label for="new-start-date" class="block text-sm font-medium text-gray-300">Data de Início</label>
+                        <input type="date" id="new-start-date" required class="mt-1 block w-full rounded-lg border-gray-700 shadow-sm p-2 border focus:border-lime-500 focus:ring-lime-500">
+                    </div>
+                    <div>
+                        <label for="new-end-date" class="block text-sm font-medium text-gray-300">Data de Fim</label>
+                        <input type="date" id="new-end-date" required class="mt-1 block w-full rounded-lg border-gray-700 shadow-sm p-2 border focus:border-lime-500 focus:ring-lime-500">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label for="new-status" class="block text-sm font-medium text-gray-300">Status</label>
+                        <select id="new-status" required class="mt-1 block w-full rounded-lg border-gray-700 shadow-sm p-2 border focus:border-lime-500 focus:ring-lime-500">
+                            <option value="Planeado">Planeado</option>
+                            <option value="Em Progresso">Em Progresso</option>
+                            <option value="Concluído">Concluído</option>
+                            <option value="Atrasado">Atrasado</option>
+                        </select>
+                    </div>
+                     <div>
+                        <label for="new-urgency" class="block text-sm font-medium text-gray-300">Urgência</label>
+                        <select id="new-urgency" required class="mt-1 block w-full rounded-lg border-gray-700 shadow-sm p-2 border focus:border-lime-500 focus:ring-lime-500">
+                            <option value="Baixa">Baixa</option>
+                            <option value="Média">Média</option>
+                            <option value="Alta">Alta</option>
+                            <option value="Crítica">Crítica</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div>
+                    <label for="new-project-goal" class="block text-sm font-medium text-gray-300">Meta (Objetivo Estratégico)</label>
+                    <textarea id="new-project-goal" rows="3" class="mt-1 block w-full rounded-lg border-gray-700 shadow-sm p-2 border focus:border-lime-500 focus:ring-lime-500" placeholder="Ex: Consolidar a expansão física"></textarea>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label for="new-project-studio" class="block text-sm font-medium text-gray-300">Estúdio</label>
+                        <select id="new-project-studio" required class="mt-1 block w-full rounded-lg border-gray-700 shadow-sm p-2 border focus:border-lime-500 focus:ring-lime-500">
+                            <option value="Não se aplica">Não se aplica</option>
+                            <option value="Gestão">Gestão</option>
+                            <option value="Programação">Programação</option>
+                            <option value="Membership">Membership</option>
+                            <option value="Expansão">Expansão</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="new-project-responsible" class="block text-sm font-medium text-gray-300">Responsável</label>
+                        <input type="text" id="new-project-responsible" class="mt-1 block w-full rounded-lg border-gray-700 shadow-sm p-2 border focus:border-lime-500 focus:ring-lime-500" placeholder="Ex: Maria Souza">
+                    </div>
+                </div>
+                <div>
+                    <label for="new-project-scope" class="block text-sm font-medium text-gray-300">Descrição / Escopo</label>
+                    <textarea id="new-project-scope" rows="4" class="mt-1 block w-full rounded-lg border-gray-700 shadow-sm p-2 border focus:border-lime-500 focus:ring-lime-500" placeholder="Ocupação progressiva do prédio, etc."></textarea>
+                </div>
+                <div>
+                    <label for="new-project-resources" class="block text-sm font-medium text-gray-300">Valor / Recursos</label>
+                    <textarea id="new-project-resources" rows="2" class="mt-1 block w-full rounded-lg border-gray-700 shadow-sm p-2 border focus:border-lime-500 focus:ring-lime-500" placeholder="Ex: R$ 10 milhões"></textarea>
+                </div>
+                <div>
+                    <label for="new-project-notes" class="block text-sm font-medium text-gray-300">Observações Gerais</label>
+                    <textarea id="new-project-notes" rows="4" class="mt-1 block w-full rounded-lg border-gray-700 shadow-sm p-2 border focus:border-lime-500 focus:ring-lime-500" placeholder="Observações adicionais ou links..."></textarea>
+                </div>
+                
+                <!-- SEÇÃO DE TAREFAS PARA ADICIONAR AO NOVO PROJETO -->
+                <div id="add-task-section" class="pt-6 border-t border-gray-700 space-y-4">
+                    <h3 class="text-xl font-semibold text-lime-500">Adicionar Tarefas Iniciais (Opcional)</h3>
+                    
+                    <!-- Formulário para Nova Tarefa -->
+                    <div class="bg-[#383838] p-4 rounded-lg space-y-3">
+                        <h4 class="text-lg font-medium text-lime-400">Nova Tarefa</h4>
+                        <div class="grid grid-cols-2 gap-4">
+                            <input type="text" id="add-task-name" placeholder="Nome da Tarefa" class="col-span-2 mt-1 block w-full rounded-lg border-gray-700 shadow-sm p-2 border focus:border-lime-500 focus:ring-lime-500">
+                            <input type="date" id="add-task-start" class="mt-1 block w-full rounded-lg border-gray-700 shadow-sm p-2 border focus:border-lime-500 focus:ring-lime-500">
+                            <input type="date" id="add-task-end" class="mt-1 block w-full rounded-lg border-gray-700 shadow-sm p-2 border focus:border-lime-500 focus:ring-lime-500">
+                            <select id="add-task-status" class="mt-1 block w-full rounded-lg border-gray-700 shadow-sm p-2 border focus:border-lime-500 focus:ring-lime-500">
+                                <option value="Planeado">Planeado</option>
+                                <option value="Em Progresso">Em Progresso</option>
+                                <option value="Concluído">Concluído</option>
+                                <option value="Atrasado">Atrasado</option>
+                            </select>
+                            <input type="text" id="add-task-responsible" placeholder="Responsável pela Tarefa" class="col-span-1 mt-1 block w-full rounded-lg border-gray-700 shadow-sm p-2 border focus:border-lime-500 focus:ring-lime-500">
+                        </div>
+                        <button type="button" onclick="addTaskToStaging()" class="w-full py-2 px-4 rounded-lg shadow-md text-sm font-medium text-black bg-lime-400 hover:bg-lime-500 transition duration-150 ease-in-out">
+                            Adicionar Tarefa à Lista
+                        </button>
+                    </div>
+
+                    <!-- Lista de Tasks em Staging -->
+                    <h4 class="text-lg font-medium text-white pt-4">Tasks a Adicionar com o Projeto (<span id="staging-task-count">0</span>)</h4>
+                    <div id="staging-tasks-list" class="space-y-2">
+                        <p id="no-staging-tasks-message" class="text-gray-500 text-sm">Nenhuma tarefa em espera.</p>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full py-3 px-4 border border-transparent rounded-lg shadow-md text-base font-medium text-black bg-lime-500 hover:bg-lime-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-lime-500 transition duration-150 ease-in-out focus:ring-offset-[#2d2d2d] mt-6">
+                    Salvar Projeto
+                </button>
+            </form>
+        </div>
+    </div>
+    <!-- FIM NOVO MODAL PARA ADICIONAR PROJETO -->
+
+    <!-- MODAL DE EDIÇÃO/DETALHES DO PROJETO -->
+    <div id="edit-modal-overlay" class="modal-overlay hidden" onclick="closeModal(event)">
+        <div id="edit-modal-content" class="modal-content" onclick="event.stopPropagation()">
+            <button class="absolute top-4 right-4 text-gray-400 hover:text-lime-500" onclick="hideModal()">
+                <!-- Icone X -->
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+            
+            <h2 class="text-2xl font-bold mb-2 text-lime-500" id="modal-project-title"></h2>
+            <div id="modal-type-indicator" class="text-sm text-gray-400 mb-4"></div>
+
+            <!-- DESCRIÇÃO/ESCOPO (Visualização Rápida) -->
+            <div class="mb-6 pb-4 border-b border-gray-700">
+                <p class="text-sm font-semibold text-gray-400 mb-1">Descrição / Escopo Completo:</p>
+                <!-- Exibe o campo 'scope' -->
+                <div id="modal-project-description" class="text-gray-200 text-sm whitespace-pre-wrap"></div>
+            </div>
+
+            <form id="edit-form" onsubmit="editProject(event)" class="space-y-4">
+                <input type="hidden" id="edit-project-id">
+                
+                <!-- Campos de Edição - Primeira Parte -->
+                <div>
+                    <label for="edit-project-name" class="block text-sm font-medium text-gray-300">Nome do Projeto/Tarefa</label>
+                    <input type="text" id="edit-project-name" required class="mt-1 block w-full rounded-lg border-gray-700 shadow-sm p-2 border focus:border-lime-500 focus:ring-lime-500">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label for="edit-start-date" class="block text-sm font-medium text-gray-300">Data de Início (Prazo / Marcos)</label>
+                        <input type="date" id="edit-start-date" required class="mt-1 block w-full rounded-lg border-gray-700 shadow-sm p-2 border focus:border-lime-500 focus:ring-lime-500">
+                    </div>
+                    <div>
+                        <label for="edit-end-date" class="block text-sm font-medium text-gray-300">Data de Fim (Prazo / Marcos)</label>
+                        <input type="date" id="edit-end-date" required class="mt-1 block w-full rounded-lg border-gray-700 shadow-sm p-2 border focus:border-lime-500 focus:ring-lime-500">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label for="edit-status" class="block text-sm font-medium text-gray-300">Status</label>
+                        <select id="edit-status" required class="mt-1 block w-full rounded-lg border-gray-700 shadow-sm p-2 border focus:border-lime-500 focus:ring-lime-500">
+                            <option value="Planeado">Planeado</option>
+                            <option value="Em Progresso">Em Progresso</option>
+                            <option value="Concluído">Concluído</option>
+                            <option value="Atrasado">Atrasado</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="edit-urgency" class="block text-sm font-medium text-gray-300">Urgência</label>
+                        <select id="edit-urgency" required class="mt-1 block w-full rounded-lg border-gray-700 shadow-sm p-2 border focus:border-lime-500 focus:ring-lime-500">
+                            <option value="Baixa">Baixa</option>
+                            <option value="Média">Média</option>
+                            <option value="Alta">Alta</option>
+                            <option value="Crítica">Crítica</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label for="edit-project-goal" class="block text-sm font-medium text-gray-300">Objetivo Estratégico (Meta)</label>
+                    <!-- Alterado para textarea com 3 linhas -->
+                    <textarea id="edit-project-goal" rows="3" class="mt-1 block w-full rounded-lg border-gray-700 shadow-sm p-2 border focus:border-lime-500 focus:ring-lime-500" placeholder="Ex: Consolidar a expansão física"></textarea>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label for="edit-project-studio" class="block text-sm font-medium text-gray-300">Estúdio</label>
+                        <!-- Agora é um select para padronização -->
+                        <select id="edit-project-studio" required class="mt-1 block w-full rounded-lg border-gray-700 shadow-sm p-2 border focus:border-lime-500 focus:ring-lime-500">
+                            <option value="Não se aplica">Não se aplica</option>
+                            <option value="Gestão">Gestão</option>
+                            <option value="Programação">Programação</option>
+                            <option value="Membership">Membership</option>
+                            <option value="Expansão">Expansão</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="edit-project-responsible" class="block text-sm font-medium text-gray-300">Responsável</label>
+                        <input type="text" id="edit-project-responsible" class="mt-1 block w-full rounded-lg border-gray-700 shadow-sm p-2 border focus:border-lime-500 focus:ring-lime-500" placeholder="Ex: Maria Souza">
+                    </div>
+                </div>
+
+                <!-- NOVOS CAMPOS SEPARADOS -->
+                <div>
+                    <label for="edit-project-scope" class="block text-sm font-medium text-gray-300">Descrição / Escopo</label>
+                    <!-- Alterado para textarea com 4 linhas -->
+                    <textarea id="edit-project-scope" rows="4" class="mt-1 block w-full rounded-lg border-gray-700 shadow-sm p-2 border focus:border-lime-500 focus:ring-lime-500" placeholder="Ocupação progressiva do prédio, etc."></textarea>
+                </div>
+                <div>
+                    <label for="edit-project-resources" class="block text-sm font-medium text-gray-300">Valor / Recursos</label>
+                    <!-- Alterado para textarea com 2 linhas -->
+                    <textarea id="edit-project-resources" rows="2" class="mt-1 block w-full rounded-lg border-gray-700 shadow-sm p-2 border focus:border-lime-500 focus:ring-lime-500" placeholder="Ex: R$ 10 milhões (recursos próprios, Rouanet)"></textarea>
+                </div>
+                
+                <!-- Campo de Observações GERAIS MOVIDO PARA O FINAL -->
+                <div>
+                    <label for="edit-project-notes" class="block text-sm font-medium text-gray-300">Observações Gerais</label>
+                    <!-- Alterado para textarea com 4 linhas -->
+                    <textarea id="edit-project-notes" rows="4" class="mt-1 block w-full rounded-lg border-gray-700 shadow-sm p-2 border focus:border-lime-500 focus:ring-lime-500" placeholder="Observações adicionais ou links..."></textarea>
+                </div>
+                
+                <div id="modal-actions" class="flex justify-between space-x-4 pt-4">
+                    <!-- Os botões de ação são renderizados aqui (Salvar/Excluir ou Confirmação) -->
+                </div>
+            </form>
+
+            <!-- SEÇÃO DE GERENCIAMENTO DE TAREFAS (EDIT) -->
+            <div id="task-management-section" class="pt-6 border-t border-gray-700 space-y-4 hidden">
+                <h3 class="text-xl font-semibold text-lime-500">Gerenciar Tarefas</h3>
+                
+                <!-- Formulário para Adicionar Nova Tarefa -->
+                <div class="bg-[#383838] p-4 rounded-lg space-y-3">
+                    <h4 class="text-lg font-medium text-lime-400">Adicionar Nova Tarefa</h4>
+                    <div class="grid grid-cols-2 gap-4">
+                        <input type="text" id="new-task-name" placeholder="Nome da Tarefa" class="col-span-2 mt-1 block w-full rounded-lg border-gray-700 shadow-sm p-2 border focus:border-lime-500 focus:ring-lime-500">
+                        <input type="date" id="new-task-start" class="mt-1 block w-full rounded-lg border-gray-700 shadow-sm p-2 border focus:border-lime-500 focus:ring-lime-500">
+                        <input type="date" id="new-task-end" class="mt-1 block w-full rounded-lg border-gray-700 shadow-sm p-2 border focus:border-lime-500 focus:ring-lime-500">
+                        <select id="new-task-status" class="mt-1 block w-full rounded-lg border-gray-700 shadow-sm p-2 border focus:border-lime-500 focus:ring-lime-500">
+                            <option value="Planeado">Planeado</option>
+                            <option value="Em Progresso">Em Progresso</option>
+                            <option value="Concluído">Concluído</option>
+                            <option value="Atrasado">Atrasado</option>
+                        </select>
+                        <input type="text" id="new-task-responsible" placeholder="Responsável pela Tarefa" class="col-span-1 mt-1 block w-full rounded-lg border-gray-700 shadow-sm p-2 border focus:border-lime-500 focus:ring-lime-500">
+                    </div>
+                    <button type="button" onclick="addTaskToProject()" class="w-full py-2 px-4 rounded-lg shadow-md text-sm font-medium text-black bg-lime-400 hover:bg-lime-500 transition duration-150 ease-in-out">
+                        Adicionar Tarefa
+                    </button>
+                </div>
+                
+                <!-- Lista de Tarefas Existentes -->
+                <h4 class="text-lg font-medium text-white pt-4">Tarefas Existentes (<span id="task-count">0</span>)</h4>
+                <div id="tasks-list" class="space-y-2">
+                    <p id="no-tasks-message" class="text-gray-500 text-sm">Nenhuma tarefa adicionada ainda.</p>
+                </div>
+            </div>
+            <!-- FIM SEÇÃO DE GERENCIAMENTO DE TAREFAS (EDIT) -->
+
+
+        </div>
+    </div>
+    <!-- FIM MODAL DE EDIÇÃO -->
+
+    <script>
+        // Variáveis globais
+        // Objeto de mapeamento de urgência para facilitar a ordenação numérica
+        const URGENCY_RANK = {
+            "Crítica": 4,
+            "Alta": 3,
+            "Média": 2,
+            "Baixa": 1,
+        };
+        const URGENCY_TAG_CLASSES = {
+            "Crítica": "bg-urgencia-Critica",
+            "Alta": "bg-urgencia-Alta",
+            "Média": "bg-urgencia-Media",
+            "Baixa": "bg-urgencia-Baixa",
+        };
+
+        const STATUS_CHART_COLORS = {
+            "Planeado": "#9ca3af", // Gray 400
+            "Em Progresso": "#a3e635", // Lime 500
+            "Concluído": "#10b981", // Emerald 600
+            "Atrasado": "#ef4444" // Red 500
+        };
+
+
+        let projects = [
+            // PROJETOS RESTRUTURADOS COM PADRÕES DE ESTÚDIO, RESPONSÁVEL E URGÊNCIA
+            { id: 1, name: "Guaíba (Expansão Física)", start: "2025-10-01", end: "2026-09-30", status: "Em Progresso", goal: "Consolidar a expansão física do Instituto Caldeira, integrando novas empresas e trazendo um centro cultural e educacional como parte da estratégia de regeneração do Quarto Distrito.", scope: "Ocupação progressiva do prédio Guaíba, com 900 m² de salas de residentes até Março/26 e mais 1.031 m² até Setembro/26. O prédio abrigará empresas residentes e laboratórios de inovação, sendo o eixo físico principal da expansão do Instituto Caldeira.", resources: "R$ 10 milhões (recursos próprios, Rouanet e possíveis linhas de crédito).", notes: "O térreo será articulado ao projeto Centro de Tecnologias Criativas (2), formando o eixo educacional e cultural da Guaíba.", studio: "Expansão", responsible: "A Definir", urgency: "Alta", isExpanded: false,
+                tasks: [
+                    { id: '1.1', name: "Fase 1: 900m² - Projeto Executivo", start: "2025-11-01", end: "2026-02-01", status: "Em Progresso", responsible: "Eng. Civil" },
+                    { id: '1.2', name: "Fase 1: 900m² - Entrega (Residentes)", start: "2026-02-02", end: "2026-03-31", status: "Planeado", responsible: "Op. Res." },
+                    { id: '1.3', name: "Fase 2: 1031m² - Obra", start: "2026-04-01", end: "2026-09-30", status: "Planeado", responsible: "Eng. Civil" }
+                ]
+            },
+            { id: 2, name: "Centro de Tecnologias Criativas (CTC)", start: "2025-09-01", end: "2026-09-28", status: "Em Progresso", goal: "Consolidar o Caldeira como referência em educação criativa e tecnologias emergentes, conectando cultura, tecnologia e formação de novas gerações.", scope: "Espaço híbrido entre centro cultural, educacional e laboratório criativo. Contará com biblioteca, salas de aprendizagem, áreas de experimentação digital e criativa e exposições interativas — funcionando como “praça pública” de conhecimento, sem catracas.", resources: "Captação estimada em R$ 20 milhões (via fundo dedicado, com potencial de R$ 50 milhões em 5 anos).", notes: "Articulado diretamente aos projetos Guaíba (1) e Rouanet (3). Parcerias com Sistema FIERGS, Big Techs e Governo do Estado.", studio: "Programação", responsible: "A Definir", urgency: "Alta", isExpanded: false,
+                tasks: [
+                    { id: '2.1', name: "Conceito e Business Plan", start: "2025-11-01", end: "2025-12-31", status: "Em Progresso", responsible: "Estratégia" },
+                    { id: '2.2', name: "Definição de Parcerias Educacionais", start: "2026-01-01", end: "2026-04-30", status: "Planeado", responsible: "Parcerias" },
+                    { id: '2.3', name: "Programação Cultural Inaugural", start: "2026-05-01", end: "2026-09-28", status: "Planeado", responsible: "Mkt/Eventos" }
+                ]
+            },
+            { id: 3, name: "Rouanet (Captação Cultural)", start: "2025-10-01", end: "2026-03-31", status: "Em Progresso", goal: "Financiar o conteúdo cultural e educativo que dará função pública e simbólica ao térreo da Guaíba e ao Centro de Tecnologias Criativas.", scope: "Captação via Lei Rouanet para viabilizar o térreo da Guaíba, incluindo infraestrutura, exposições e programação cultural contínua.", resources: "R$ 6 milhões (patrimônio), R$ 1 milhão (exposição) e R$ 5 milhões (programação e manutenção).", notes: "Parte do conjunto integrado de expansão (projetos 1 e 2).", studio: "Membership", responsible: "A Definir", urgency: "Média", isExpanded: false, tasks: [] },
+            { id: 4, name: "Locações (Receita Recorrente)", start: "2026-01-01", end: "2026-12-31", status: "Planeado", goal: "Aumentar a receita recorrente e gerar fluxo financeiro para o projeto Guaíba e demais frentes de expansão.", scope: "Aprimoramento e expansão da operação de locações do Caldeira, otimizando o uso de espaços e novos modelos de evento e residência.", resources: "Meta de R$ 1 milhão em receita incremental.", notes: "Foco em diversificar formatos de locação e reduzir ociosidade de espaços. Execução contínua em 2026.", studio: "Membership", responsible: "A Definir", urgency: "Média", isExpanded: false, tasks: [] },
+            { id: 5, name: "South Summit (Captação e Visibilidade)", start: "2026-01-01", end: "2026-03-31", status: "Planeado", goal: "Ampliar a geração de receita e visibilidade nacional e internacional do Caldeira, com novas parcerias e fontes de patrocínio.", scope: "Participação institucional e programática do Caldeira no South Summit, fortalecendo sua posição como hub de inovação do Sul.", resources: "Meta de R$ 2 milhões em patrocínios e receitas associadas.", notes: "Necessário ampliar a captação e diversificar fontes de receita para atingir a meta financeira.", studio: "Membership", responsible: "A Definir", urgency: "Alta", isExpanded: false, tasks: [] },
+            { id: 6, name: "Semana Caldeira (Festival Anual)", start: "2026-04-01", end: "2026-09-28", status: "Planeado", goal: "Consolidar a Semana Caldeira como principal evento próprio do Instituto, fortalecendo seu papel de articulador do ecossistema.", scope: "Festival anual de inovação, cultura e tecnologia que celebra a comunidade Caldeira e posiciona o RS no mapa da inovação nacional.", resources: "R$ 4 milhões.", notes: "Data: 28/09/26. Deve servir como marco de entrega do Centro de Tecnologias Criativas (2) e da expansão da Guaíba.", studio: "Membership", responsible: "A Definir", urgency: "Alta", isExpanded: false, tasks: [] },
+            { id: 7, name: "Branding (Redesenho da Marca)", start: "2025-10-01", end: "2026-01-31", status: "Em Progresso", goal: "Fortalecer a clareza e consistência da marca Caldeira em seu novo ciclo de expansão, articulando propósito, imagem e produtos.", scope: "Processo de redesenho da arquitetura de marca do Instituto Caldeira, revisando identidade visual, voz, arquitetura de submarcas e coerência entre frentes.", resources: "Investimento em estratégia, design e consultoria.", notes: "Projeto mais estratégico do que visual — foca na arquitetura de marca e não apenas na revisão da identidade.", studio: "Membership", responsible: "A Definir", urgency: "Crítica", isExpanded: false, tasks: [] },
+            { id: 8, name: "Avaliação de Desempenho (Nova Metodologia)", start: "2025-11-01", end: "2026-02-28", status: "Planeado", goal: "Aumentar a clareza e a transparência na gestão de resultados, fortalecendo a cultura de performance e aprendizado contínuo no Instituto Caldeira.", scope: "Desenvolvimento e implementação de uma nova metodologia de avaliação de performance institucional e individual, com base em indicadores objetivos e entregas mensuráveis.", resources: "Investimento interno em metodologia e ferramentas digitais.", notes: "Servirá de base para o modelo de Remuneração Variável (9).", studio: "Gestão", responsible: "A Definir", urgency: "Alta", isExpanded: false, tasks: [] },
+            { id: 9, name: "Remuneração Variável (Implantação)", start: "2026-01-01", end: "2026-02-28", status: "Planeado", goal: "Alinhar incentivos individuais e coletivos às prioridades estratégicas do Instituto Caldeira.", scope: "Criação e implantação do novo modelo de remuneração variável, atrelado a metas e entregas institucionais.", resources: "A definir conforme estrutura de metas e orçamento institucional.", notes: "Modelo derivado diretamente da Avaliação de Desempenho (8).", studio: "Gestão", responsible: "A Definir", urgency: "Média", isExpanded: false, tasks: [] },
+            { id: 10, name: "Amenidades no Bairro (Farmácia/Academia)", start: "2025-11-01", end: "2026-03-31", status: "Planeado", goal: "Ativar a vida de bairro e consolidar o ecossistema local, estimulando convivência e permanência no Distrito.", scope: "Implantação de serviços de conveniência e uso cotidiano no entorno imediato do Caldeira, como farmácia e academia.", resources: "Definido por meio de parcerias e modelo de concessão.", notes: "Meta específica: 1 farmácia + 1 academia entregues até março de 2026.", studio: "Expansão", responsible: "A Definir", urgency: "Média", isExpanded: false, tasks: [] },
+            { id: 11, name: "Restaurantes e DC Navegantes (Requalificação)", start: "2025-10-01", end: "2026-03-31", status: "Em Progresso", goal: "Transformar o restaurante em um ponto de encontro e referência cultural e gastronômica para a comunidade Caldeira e o bairro.", scope: "Requalificação e ampliação do restaurante do Instituto Caldeira, integrando novas experiências gastronômicas e de convivência no espaço DC Navegantes.", resources: "Investimento inicial de R$ 500 mil, com nova etapa em estudo.", notes: "O projeto faz parte da estratégia de vitalização do DC Navegantes, consolidando o local como eixo social do Distrito.", studio: "Membership", responsible: "A Definir", urgency: "Média", isExpanded: false, tasks: [] },
+            { id: 12, name: "Murais / Galeria a Céu Aberto (Arte Urbana)", start: "2025-12-01", end: "2026-12-31", status: "Planeado", goal: "Valorizar o território e reforçar a identidade criativa do Quarto Distrito, tornando o bairro um espaço de expressão pública e regeneração simbólica.", scope: "Programa de arte urbana que prevê a criação de 10 murais em fachadas e muros do entorno do Instituto Caldeira e da Guaíba.", resources: "R$ 1 milhão.", notes: "2 murais Mar/26, 6 Set/26, 2 Dez/26. Projeto cultural vinculado à expansão do Caldeira e à requalificação urbana do entorno.", studio: "Membership", responsible: "A Definir", urgency: "Baixa", isExpanded: false, tasks: [] },
+            { id: 13, name: "Gerência Tech (Criação)", start: "2025-10-01", end: "2026-01-31", status: "Em Progresso", goal: "Transformar a tecnologia em uma competência estratégica interna e consolidar uma cultura data-driven.", scope: "Criação da Gerência de Tecnologia e Dados do Instituto Caldeira, responsável por estruturar processos digitais, governança de dados e automação interna.", resources: "Investimento em contratação, capacitação e infraestrutura digital.", notes: "Prazo: Janeiro de 2026. Deve atuar de forma transversal, apoiando os Estúdios (14).", studio: "Programação", responsible: "A Definir", urgency: "Crítica", isExpanded: false, tasks: [] },
+            { id: 14, name: "Estúdios (Novo Modelo Organizacional)", start: "2025-11-01", end: "2025-12-31", status: "Em Progresso", goal: "Diminuir gargalos hierárquicos e aumentar a agilidade institucional, criando células autônomas focadas em entregas estratégicas.", scope: "Novo modelo organizacional baseado em quatro estúdios de trabalho multidisciplinares: Programação, Membership, Expansão e Gestão.", resources: "Investimento interno em estrutura organizacional e metodologias colaborativas.", notes: "Prazo: Dezembro de 2025. Substitui o modelo hierárquico tradicional, aproximando o Instituto Caldeira de uma lógica de “organização em rede”.", studio: "Gestão", responsible: "A Definir", urgency: "Crítica", isExpanded: false, tasks: [] },
+            { id: 15, name: "FIERGS (Convênio Indústria do Amanhã)", start: "2026-01-01", end: "2026-05-31", status: "Planeado", goal: "Aprofundar a parceria estratégica com o Sistema FIERGS, fortalecendo a conexão entre indústria, inovação e tecnologia no RS.", scope: "Renovação e ampliação do convênio “Indústria do Amanhã”, com novos programas de capacitação e digitalização industrial.", resources: "R$ 2 milhões.", notes: "Prazo: Janeiro a Maio de 2026. Base para o programa Rede Indústria do Amanhã, com potencial de captação adicional.", studio: "Programação", responsible: "A Definir", urgency: "Média", isExpanded: false, tasks: [] },
+            { id: 16, name: "Praça Oliveiras (Espaço Público Verde)", start: "2025-11-01", end: "2026-03-31", status: "Planeado", goal: "Gerar um ambiente de convivência e simbolizar a abertura da expansão da Guaíba, fortalecendo a integração entre cidade e Instituto.", scope: "Criação de um espaço público verde vinculado à Guaíba — podendo ser a praça frontal ou a área posterior do prédio.", resources: "R$ 4 milhões.", notes: "Prazo: Março de 2026. Espaço concebido como marco paisagístico e simbólico do novo Distrito de Inovação.", studio: "Expansão", responsible: "A Definir", urgency: "Média", isExpanded: false, tasks: [] },
+            { id: 17, name: "Emendas (Captação de Recursos Públicos)", start: "2026-01-01", end: "2026-11-30", status: "Planeado", goal: "Viabilizar o avanço físico e urbano da expansão, complementando o funding de projetos como Guaíba, Trensurb e Praça Oliveiras.", scope: "Captação de recursos públicos via emendas parlamentares para obras e projetos estruturantes da expansão do Instituto Caldeira.", resources: "R$ 5 milhões (maio), R$ 1 milhão (setembro), R$ 500 mil (novembro).", notes: "Foco em projetos de regeneração urbana e cultural — vinculados à expansão da Guaíba.", studio: "Expansão", responsible: "A Definir", urgency: "Baixa", isExpanded: false, tasks: [] },
+            { id: 18, name: "Estacionamento (Ampliação)", start: "2025-11-01", end: "2026-06-30", status: "Planeado", goal: "Aumentar a capacidade operacional e adequar a infraestrutura ao crescimento de residentes e visitantes com a expansão da Guaíba.", scope: "Ampliação da capacidade de estacionamento no entorno do Caldeira, com estudo para estrutura elevada (“duplo plano”).", resources: "A definir.", notes: "Prazo: Estudo de viabilidade e definição de modelo até 2026. Projeto complementar à expansão física e à ativação da Guaíba.", studio: "Expansão", responsible: "A Definir", urgency: "Média", isExpanded: false, tasks: [] },
+            { id: 19, name: "GC ON / Massivo (Engajamento Jovem)", start: "2025-10-01", end: "2026-12-31", status: "Em Progresso", goal: "Ampliar o impacto social e consolidar o Caldeira como referência nacional em formação para o futuro do trabalho.", scope: "Programa de alcance massivo para engajar jovens e novos talentos em torno da formação tecnológica e criativa. Atua com comunicação, campanhas e experiências digitais conectadas a grandes parceiros.", resources: "Parcerias com Big Techs e Sistema FIERGS.", notes: "Meta: 40 mil participantes até Dez/25 e 100 mil até 2026. Base de entrada do funil educacional.", studio: "Programação", responsible: "A Definir", urgency: "Média", isExpanded: false, tasks: [] },
+            { id: 20, name: "Geração Caldeira 26 (Formação PBL)", start: "2025-12-01", end: "2026-12-31", status: "Planeado", goal: "Formar a próxima geração de talentos para o ecossistema de inovação do Sul, fortalecendo a empregabilidade e a retenção de jovens no estado.", scope: "Programa de formação prática de jovens talentos em tecnologia e inovação, com metodologia PBL (Project-Based Learning) e forte conexão com o mercado.", resources: "Investimento em bolsas e metodologia pedagógica.", notes: "Inscrições até Abr/26; Início Mai/26; formatura fim do ano. Meta: 30K inscritos, 200 alunos na turma principal e 90% empregabilidade.", studio: "Programação", responsible: "A Definir", urgency: "Alta", isExpanded: false, tasks: [] },
+            { id: 21, name: "Pesquisa Nova Geração", start: "2026-01-01", end: "2026-06-30", status: "Planeado", goal: "Produzir base de dados e insights que orientem políticas públicas e os programas educacionais do Instituto Caldeira.", scope: "Estudo inédito sobre juventude, empregabilidade e competências do futuro no Rio Grande do Sul.", resources: "Financiamento interno e parcerias acadêmicas.", notes: "Prazo: Junho de 2026. Pesquisa aplicada para sustentar os programas GC ON (19) e Geração Caldeira (20).", studio: "Programação", responsible: "A Definir", urgency: "Média", isExpanded: false, tasks: [] },
+            { id: 22, name: "Trensurb (Requalificação Est. Farrapos)", start: "2026-01-01", end: "2026-03-31", status: "Planeado", goal: "Melhorar a experiência de chegada ao Caldeira e reforçar o caráter público e simbólico da regeneração do Quarto Distrito.", scope: "Requalificação visual e funcional da Estação Farrapos e seu entorno imediato, fortalecendo a conexão do Distrito com a malha urbana.", resources: "R$ 1 milhão.", notes: "Prazo: Janeiro a Março de 2026. Projeto emblemático de entrada do Distrito, articulado à expansão da Guaíba.", studio: "Expansão", responsible: "A Definir", urgency: "Alta", isExpanded: false, tasks: [] },
+        ];
+        let nextProjectId = projects.length + 1; // Próximo ID será 23
+        let selectedProjectId = null; // ID do projeto selecionado para edição
+        let selectedTaskDetails = null; // Para guardar detalhes da tarefa se for uma task
+        const ganttChart = document.getElementById('gantt-chart');
+        let currentFilters = { studio: 'all', responsible: 'all', sortBy: 'deadline' }; // Adicionado sortBy
+        let stagingTasks = []; // Novo array para tarefas em espera (usado no modal de adição)
+        
+        // Configuração de Estilo e Escala
+        const PIXEL_PER_DAY = 10; // 10 pixels por dia
+        const FIXED_NAME_WIDTH = 384; // Largura fixa para a coluna de nomes (w-96)
+        
+        // Mapeamento de Status para Cor (Tailwind)
+        const STATUS_COLORS = {
+            "Planeado": "bg-gray-500",
+            "Em Progresso": "bg-lime-500",
+            "Concluído": "bg-emerald-600",
+            "Atrasado": "bg-red-500"
+        };
+        
+        const STATUS_TEXT_COLORS = {
+            "Planeado": "text-gray-500",
+            "Em Progresso": "text-lime-500",
+            "Concluído": "text-emerald-600",
+            "Atrasado": "text-red-500"
+        };
+
+        const KANBAN_STATUSES = ["Planeado", "Em Progresso", "Atrasado", "Concluído"];
+        const KANBAN_BORDER_CLASSES = {
+            "Planeado": "border-Planeado",
+            "Em Progresso": "border-EmProgresso",
+            "Concluído": "border-Concluído",
+            "Atrasado": "border-Atrasado"
+        };
+        
+        const MONTH_NAMES = [
+            "Jan", "Fev", "Mar", "Abr", "Mai", "Jun", 
+            "Jul", "Ago", "Set", "Out", "Nov", "Dez"
+        ];
+        
+        // --- Funções de Ajuda ---
+
+        const parseDate = (dateString) => new Date(dateString + 'T00:00:00');
+        const dateDiffInDays = (date1, date2) => {
+            const msPerDay = 1000 * 60 * 60 * 24;
+            return Math.floor((parseDate(date2) - parseDate(date1)) / msPerDay);
+        };
+        const formatDateDisplay = (dateString) => {
+            const date = parseDate(dateString);
+            return `${date.getDate().toString().padStart(2, '0')}/${(date.getMonth() + 1).toString().padStart(2, '0')}`;
+        };
+        
+        /** Função auxiliar para formatar Date object para string YYYY-MM-DD **/
+        function formatDateString(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+        
+        // Data mínima para exibição do gráfico, conforme solicitado (1º de Novembro de 2025)
+        const MIN_CHART_START_DATE = parseDate("2025-11-01"); 
+
+        // --- Lógica de Filtros e Ordenação ---
+
+        function getUniqueValues(key) {
+            let values = [];
+            
+            // Define o set fixo para Estúdios
+            if (key === 'studio') {
+                values = ["Gestão", "Programação", "Membership", "Expansão", "Não se aplica"];
+            } else {
+                // Para Responsáveis, extrai todos os valores e filtra vazios
+                values = projects.map(p => p[key]).filter(Boolean).filter(v => v.trim() !== '');
+                projects.forEach(p => {
+                    if (p.tasks) {
+                        p.tasks.map(t => t[key]).filter(Boolean).filter(v => v.trim() !== '').forEach(r => values.push(r));
+                    }
+                });
+            }
+            
+            // Adiciona 'Todos' e remove duplicatas (se for Responsável)
+            const sortedUniqueValues = [...new Set(values.sort((a, b) => a.localeCompare(b)))]; // Ordenação alfabética
+            return ['Todos', ...sortedUniqueValues];
+        }
+
+        function populateFilters() {
+            const studioFilter = document.getElementById('studio-filter');
+            const responsibleFilter = document.getElementById('responsible-filter');
+
+            // Populate Studio filter (using fixed set)
+            const uniqueStudios = getUniqueValues('studio');
+            // Mantém a seleção atual se possível, senão volta para 'all'
+            const currentStudioFilter = studioFilter.value;
+            studioFilter.innerHTML = uniqueStudios.map(s => `<option value="${s === 'Todos' ? 'all' : s}">${s}</option>`).join('');
+            studioFilter.value = uniqueStudios.includes(currentStudioFilter) ? currentStudioFilter : 'all';
+
+
+            // Populate Responsible filter (dynamic set)
+            const uniqueResponsibles = getUniqueValues('responsible');
+             // Mantém a seleção atual se possível, senão volta para 'all'
+            const currentResponsibleFilter = responsibleFilter.value;
+            responsibleFilter.innerHTML = uniqueResponsibles.map(r => `<option value="${r === 'Todos' ? 'all' : r}">${r}</option>`).join('');
+            responsibleFilter.value = uniqueResponsibles.includes(currentResponsibleFilter) ? currentResponsibleFilter : 'all';
+        }
+
+        window.applyFilters = function() {
+            const studioFilter = document.getElementById('studio-filter');
+            const responsibleFilter = document.getElementById('responsible-filter');
+            const sortByFilter = document.getElementById('sort-by');
+
+
+            currentFilters.studio = studioFilter.value;
+            currentFilters.responsible = responsibleFilter.value;
+            currentFilters.sortBy = sortByFilter.value;
+
+            // Desenha o gráfico de status antes de renderizar as views
+            drawStatusChart(); 
+
+            if (window.currentView === 'timeline') {
+                renderTimeline();
+            } else {
+                renderKanban();
+            }
+        }
+
+        function getFilteredProjects() {
+            let filteredProjects = projects.filter(project => {
+                const matchesStudio = currentFilters.studio === 'all' || project.studio === currentFilters.studio;
+                const matchesResponsible = currentFilters.responsible === 'all' || project.responsible === currentFilters.responsible;
+                return matchesStudio && matchesResponsible;
+            });
+
+            // Aplica ordenação
+            switch (currentFilters.sortBy) {
+                case 'deadline':
+                    // Mais próximo do deadline primeiro (Data de Fim Ascendente)
+                    filteredProjects.sort((a, b) => parseDate(a.end) - parseDate(b.end));
+                    break;
+                case 'urgency':
+                    // Urgência Crítica primeiro (Rank Descendente)
+                    filteredProjects.sort((a, b) => URGENCY_RANK[b.urgency] - URGENCY_RANK[a.urgency]);
+                    break;
+                case 'name':
+                    // Nome Alfabético
+                    filteredProjects.sort((a, b) => a.name.localeCompare(b.name));
+                    break;
+                case 'studio':
+                    // Por Estúdio
+                    filteredProjects.sort((a, b) => a.studio.localeCompare(b.studio));
+                    break;
+                case 'responsible':
+                    // Por Responsável
+                    filteredProjects.sort((a, b) => a.responsible.localeCompare(b.responsible));
+                    break;
+            }
+
+            return filteredProjects;
+        }
+
+        // --- Lógica de Visualização (Timeline/Kanban) ---
+        window.currentView = 'timeline'; // Estado inicial
+
+        window.switchView = function(viewName) {
+            window.currentView = viewName;
+            
+            const timelineView = document.getElementById('timeline-view');
+            const kanbanView = document.getElementById('kanban-view');
+            const timelineBtn = document.getElementById('view-timeline-btn');
+            const kanbanBtn = document.getElementById('view-kanban-btn');
+            
+            // Reinicia classes dos botões
+            timelineBtn.classList.remove('bg-lime-600', 'bg-gray-600');
+            kanbanBtn.classList.remove('bg-lime-600', 'bg-gray-600');
+
+            if (viewName === 'timeline') {
+                timelineView.classList.remove('hidden');
+                kanbanView.classList.add('hidden');
+                timelineBtn.classList.add('bg-lime-600');
+                kanbanBtn.classList.add('bg-gray-600');
+                renderTimeline(); 
+            } else {
+                timelineView.classList.add('hidden');
+                kanbanView.classList.remove('hidden');
+                kanbanBtn.classList.add('bg-lime-600');
+                timelineBtn.classList.add('bg-gray-600');
+                renderKanban(); 
+            }
+        }
+
+        // --- Lógica do Gráfico de Status (Doughnut Chart) ---
+
+        function drawStatusChart() {
+            const canvas = document.getElementById('status-chart');
+            const ctx = canvas.getContext('2d');
+            const legendDiv = document.getElementById('status-legend');
+            
+            // Contagem dos projetos filtrados
+            const statusCounts = {};
+            KANBAN_STATUSES.forEach(status => statusCounts[status] = 0);
+            
+            const projectsToCount = getFilteredProjects();
+            projectsToCount.forEach(p => {
+                if (KANBAN_STATUSES.includes(p.status)) {
+                    statusCounts[p.status]++;
+                }
+            });
+
+            const totalProjects = projectsToCount.length;
+            
+            // Dados para o gráfico
+            let data = [];
+            let totalAngle = 0;
+
+            KANBAN_STATUSES.forEach(status => {
+                const count = statusCounts[status];
+                if (count > 0) {
+                    const percentage = (count / totalProjects) * 100;
+                    const angle = (count / totalProjects) * 2 * Math.PI;
+                    data.push({
+                        status,
+                        count,
+                        angle,
+                        color: STATUS_CHART_COLORS[status],
+                        percentage: percentage.toFixed(1)
+                    });
+                }
+            });
+
+            // Limpa o canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Desenha o Gráfico de Doughnut (Anel)
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = 60;
+            const innerRadius = 40;
+            let currentAngle = 0;
+            
+            ctx.font = '12px Inter, sans-serif';
+
+            data.forEach(slice => {
+                // Desenha a fatia
+                ctx.fillStyle = slice.color;
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, radius, currentAngle, currentAngle + slice.angle);
+                ctx.arc(centerX, centerY, innerRadius, currentAngle + slice.angle, currentAngle, true);
+                ctx.closePath();
+                ctx.fill();
+                
+                // Atualiza o ângulo
+                currentAngle += slice.angle;
+            });
+            
+            // Desenha o círculo central para transformar em Doughnut
+            ctx.fillStyle = '#383838'; // Cor do fundo do card
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, innerRadius, 0, 2 * Math.PI);
+            ctx.fill();
+
+            // Adiciona o total de projetos ao centro
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.font = '20px Inter, sans-serif';
+            ctx.fillText(totalProjects, centerX, centerY - 5);
+            ctx.font = '10px Inter, sans-serif';
+            ctx.fillText('PROJETOS', centerX, centerY + 10);
+
+
+            // Desenha a Legenda
+            legendDiv.innerHTML = data.map(slice => `
+                <div class="flex items-center justify-between">
+                    <span class="flex items-center">
+                        <span class="inline-block w-2.5 h-2.5 rounded-full mr-2" style="background-color: ${slice.color}"></span>
+                        ${slice.status}
+                    </span>
+                    <span class="font-bold text-white">${slice.count} (${slice.percentage}%)</span>
+                </div>
+            `).join('');
+        }
+
+        // --- Controle do Modal Geral ---
+
+        function showModal(modalId) {
+            document.getElementById(modalId).classList.remove('hidden');
+        }
+        
+        window.closeModal = function(event) {
+             if (event.target.classList.contains('modal-overlay')) {
+                hideModal();
+                hideAddModal();
+            }
+        }
+        
+        // --- Controle do Modal de EDIÇÃO/DETALHES ---
+
+        window.hideModal = function() {
+            document.getElementById('edit-modal-overlay').classList.add('hidden');
+            selectedProjectId = null;
+            selectedTaskDetails = null; // Limpa detalhes da tarefa
+            document.getElementById('modal-project-title').classList.remove('text-red-500'); // Reseta a cor do título do modal
+            document.getElementById('edit-form').style.display = 'block'; // Garante que o formulário apareça
+            document.getElementById('modal-project-description').parentElement.style.display = 'block'; // Garante que a descrição apareça
+        }
+
+        // --- Controle do Modal de ADIÇÃO (Novo) ---
+
+        window.openAddModal = function() {
+            document.getElementById('add-form').reset();
+            stagingTasks = []; // Limpa tarefas em espera
+            renderStagingTasksList(); // Atualiza a lista de tarefas em espera
+            showModal('add-project-modal-overlay');
+        }
+
+        window.hideAddModal = function() {
+            document.getElementById('add-project-modal-overlay').classList.add('hidden');
+        }
+
+
+        /** Renderiza a lista de tarefas no Modal de EDIÇÃO **/
+        function renderTasksListInModal(projectId) {
+            const project = projects.find(p => p.id === projectId);
+            const tasksListDiv = document.getElementById('tasks-list');
+            const taskCountSpan = document.getElementById('task-count');
+            const noTasksMessage = document.getElementById('no-tasks-message');
+            
+            tasksListDiv.innerHTML = '';
+            
+            if (!project || !project.tasks || project.tasks.length === 0) {
+                taskCountSpan.textContent = '0';
+                tasksListDiv.innerHTML = ''; // Limpa tudo
+                tasksListDiv.appendChild(noTasksMessage);
+                return;
+            }
+
+            taskCountSpan.textContent = project.tasks.length;
+            tasksListDiv.innerHTML = '';
+            
+            project.tasks.forEach(task => {
+                const taskElement = document.createElement('div');
+                taskElement.className = 'flex justify-between items-center p-2 rounded-lg bg-[#3f3f46] hover:bg-[#4f4f5a]';
+                
+                const taskInfo = document.createElement('div');
+                taskInfo.className = 'flex flex-col text-sm';
+                taskInfo.innerHTML = `
+                    <span class="font-semibold">${task.name}</span>
+                    <span class="text-xs text-gray-400">
+                        ${formatDateDisplay(task.start)} - ${formatDateDisplay(task.end)} | Resp: ${task.responsible || 'A Definir'} | Status: ${task.status}
+                    </span>
+                `;
+
+                const deleteButton = document.createElement('button');
+                deleteButton.className = 'text-red-400 hover:text-red-500 text-sm ml-4';
+                deleteButton.textContent = 'Excluir';
+                deleteButton.onclick = (e) => {
+                    e.stopPropagation();
+                    // Implementando a confirmação dentro do JS, pois o confirm() nativo é problemático
+                    if (window.confirm(`Tem certeza que deseja excluir a tarefa "${task.name}"?`)) {
+                        deleteTask(projectId, task.id);
+                    }
+                };
+
+                taskElement.appendChild(taskInfo);
+                taskElement.appendChild(deleteButton);
+                tasksListDiv.appendChild(taskElement);
+            });
+        }
+        
+        /** Renderiza a lista de tarefas no Modal de ADIÇÃO (Staging) **/
+        function renderStagingTasksList() {
+            const tasksListDiv = document.getElementById('staging-tasks-list');
+            const taskCountSpan = document.getElementById('staging-task-count');
+            const noTasksMessage = document.getElementById('no-staging-tasks-message');
+            
+            tasksListDiv.innerHTML = '';
+            
+            if (stagingTasks.length === 0) {
+                taskCountSpan.textContent = '0';
+                tasksListDiv.innerHTML = ''; // Limpa tudo
+                tasksListDiv.appendChild(noTasksMessage);
+                return;
+            }
+
+            taskCountSpan.textContent = stagingTasks.length;
+            
+            stagingTasks.forEach((task, index) => {
+                const taskElement = document.createElement('div');
+                taskElement.className = 'flex justify-between items-center p-2 rounded-lg bg-[#3f3f46] hover:bg-[#4f4f5a]';
+                
+                const taskInfo = document.createElement('div');
+                taskInfo.className = 'flex flex-col text-sm';
+                taskInfo.innerHTML = `
+                    <span class="font-semibold">${task.name}</span>
+                    <span class="text-xs text-gray-400">
+                        ${formatDateDisplay(task.start)} - ${formatDateDisplay(task.end)} | Resp: ${task.responsible || 'A Definir'} | Status: ${task.status}
+                    </span>
+                `;
+
+                const deleteButton = document.createElement('button');
+                deleteButton.className = 'text-red-400 hover:text-red-500 text-sm ml-4';
+                deleteButton.textContent = 'Remover';
+                deleteButton.onclick = (e) => {
+                    e.stopPropagation();
+                    // Remove do array de staging usando o índice
+                    if (window.confirm(`Tem certeza que deseja remover a tarefa "${task.name}" da lista de espera?`)) {
+                        stagingTasks.splice(index, 1); 
+                        renderStagingTasksList();
+                    }
+                };
+
+                taskElement.appendChild(taskInfo);
+                taskElement.appendChild(deleteButton);
+                tasksListDiv.appendChild(taskElement);
+            });
+        }
+        
+        /** Adiciona uma tarefa ao array temporário (staging) no modal de adição **/
+        window.addTaskToStaging = function() {
+            const name = document.getElementById('add-task-name').value.trim();
+            const start = document.getElementById('add-task-start').value;
+            const end = document.getElementById('add-task-end').value;
+            const status = document.getElementById('add-task-status').value;
+            const responsible = document.getElementById('add-task-responsible').value.trim();
+
+            if (!name || !start || !end) {
+                alert("Preencha Nome, Início e Fim da tarefa.");
+                return;
+            }
+            if (parseDate(start) > parseDate(end)) {
+                alert("Erro: A Data de Fim da tarefa deve ser igual ou posterior à Data de Início.");
+                return;
+            }
+            
+            const newTask = {
+                id: `staging-${stagingTasks.length + 1}`, // ID temporário
+                name,
+                start,
+                end,
+                status,
+                responsible: responsible || 'A Definir'
+            };
+            
+            stagingTasks.push(newTask);
+            
+            // Limpa o formulário de adição de tarefas
+            document.getElementById('add-task-name').value = '';
+            document.getElementById('add-task-start').value = '';
+            document.getElementById('add-task-end').value = '';
+            document.getElementById('add-task-responsible').value = '';
+
+            // Atualiza a lista de staging no modal
+            renderStagingTasksList();
+        }
+
+
+        // Função universal para abrir o modal de detalhes (Projeto ou Tarefa)
+        window.openDetailsModal = function(type, data) {
+            const modalTitle = document.getElementById('modal-project-title');
+            const modalIndicator = document.getElementById('modal-type-indicator');
+            const form = document.getElementById('edit-form');
+            const actions = document.getElementById('modal-actions');
+            const taskSection = document.getElementById('task-management-section');
+            
+            // Define o modo do modal
+            const isProject = type === 'project';
+            modalIndicator.textContent = isProject ? 'Detalhes e Edição do Projeto' : 'Detalhes da Tarefa (Somente Leitura)';
+            
+            // Limpa e Preenche Campos
+            form.reset(); 
+            form.style.display = 'block'; // Reexibe o formulário de edição/detalhes
+            
+            modalTitle.textContent = data.name;
+            document.getElementById('edit-project-id').value = data.id;
+            document.getElementById('edit-project-name').value = data.name;
+            document.getElementById('edit-start-date').value = data.start;
+            document.getElementById('edit-end-date').value = data.end;
+            document.getElementById('edit-status').value = data.status;
+            document.getElementById('edit-urgency').value = data.urgency || 'Baixa'; // Novo campo
+
+            
+            // Campos específicos do Projeto (visíveis/editáveis)
+            document.getElementById('edit-project-goal').value = data.goal || '';
+            document.getElementById('edit-project-studio').value = data.studio || '';
+            document.getElementById('edit-project-responsible').value = data.responsible || '';
+            document.getElementById('edit-project-scope').value = data.scope || '';
+            document.getElementById('edit-project-resources').value = data.resources || '';
+            document.getElementById('edit-project-notes').value = data.notes || '';
+            document.getElementById('modal-project-description').textContent = data.scope || data.name;
+
+            // Controle de Visibilidade de Campos e Ações
+            const allProjectFields = form.querySelectorAll('input, textarea, select');
+            allProjectFields.forEach(el => el.disabled = !isProject);
+            
+            // Oculta/Exibe a descrição (que é o scope) apenas para leitura, pois ele já está no campo de edição
+            document.getElementById('modal-project-description').textContent = isProject ? data.scope : 'Responsável: ' + (data.responsible || 'A Definir') + '\nPeríodo: ' + formatDateDisplay(data.start) + ' - ' + formatDateDisplay(data.end);
+
+            // Campos Goal, Studio, Scope, Resources, Notes são de Projeto, oculte ou mostre:
+            document.getElementById('edit-project-goal').parentElement.style.display = isProject ? 'block' : 'none';
+            document.getElementById('edit-project-studio').parentElement.parentElement.style.display = isProject ? 'grid' : 'none';
+            document.getElementById('edit-project-scope').parentElement.style.display = isProject ? 'block' : 'none';
+            document.getElementById('edit-project-resources').parentElement.style.display = isProject ? 'block' : 'none';
+            document.getElementById('edit-project-notes').parentElement.style.display = isProject ? 'block' : 'none';
+            document.getElementById('modal-project-description').parentElement.style.display = 'block'; // Garante que a descrição completa aparece
+            
+            // Controle da Seção de Tarefas
+            if (isProject) {
+                taskSection.classList.remove('hidden');
+                renderTasksListInModal(data.id);
+            } else {
+                taskSection.classList.add('hidden');
+            }
+
+            // Renderiza botões de ação (apenas se for Projeto)
+            if (isProject) {
+                selectedProjectId = data.id; // Define o ID para operações de edição
+                actions.innerHTML = `
+                    <button type="button" onclick="showDeleteConfirmationUI(${data.id})" class="w-1/3 py-2 px-4 rounded-lg shadow-md text-sm font-medium text-white bg-red-600 hover:bg-red-700 transition duration-150 ease-in-out">
+                        Excluir Projeto
+                    </button>
+                    <button type="submit" class="w-2/3 py-2 px-4 rounded-lg shadow-md text-sm font-medium text-black bg-lime-500 hover:bg-lime-600 transition duration-150 ease-in-out">
+                        Salvar Edição
+                    </button>
+                `;
+            } else {
+                actions.innerHTML = ''; // Nenhuma ação para tarefas
+            }
+            
+            showModal('edit-modal-overlay');
+        }
+
+        /** Lógica ao clicar em uma linha de projeto (usa o ID) **/
+        window.selectProjectForEditing = function(projectId) {
+            const project = projects.find(p => p.id === projectId);
+            if (project) {
+                openDetailsModal('project', project);
+            }
+        }
+
+        /** Lógica ao clicar em uma sub-tarefa **/
+        window.selectTaskDetails = function(parentId, taskId) {
+            const parentProject = projects.find(p => p.id === parentId);
+            if (parentProject && parentProject.tasks) {
+                const task = parentProject.tasks.find(t => t.id === taskId);
+                if (task) {
+                    // Preenche a estrutura da tarefa com campos compatíveis para o modal
+                    const taskData = {
+                        id: task.id,
+                        name: `[Tarefa] ${task.name} (Projeto #${parentId})`,
+                        start: task.start,
+                        end: task.end,
+                        status: task.status,
+                        responsible: task.responsible,
+                        // Campos de projeto ficam vazios no objeto da tarefa
+                        goal: '', scope: '', resources: '', notes: '', studio: '', urgency: ''
+                    };
+                    selectedTaskDetails = { parentId, taskId }; // Salva referência da task
+                    openDetailsModal('task', taskData);
+                }
+            }
+        }
+        
+        /** Mostra a interface de confirmação de exclusão dentro do modal **/
+        window.showDeleteConfirmationUI = function(id) {
+            const actions = document.getElementById('modal-actions');
+            const title = document.getElementById('modal-project-title');
+            const form = document.getElementById('edit-form');
+            const taskSection = document.getElementById('task-management-section');
+
+            title.textContent = `Confirmar Exclusão do Projeto #${id}?`;
+            title.classList.add('text-red-500');
+
+            // Esconde o formulário de edição e a descrição
+            form.style.display = 'none'; 
+            document.getElementById('modal-project-description').parentElement.style.display = 'none';
+            taskSection.classList.add('hidden'); // Esconde a seção de tarefas
+            document.getElementById('modal-type-indicator').textContent = 'Atenção: Ação irreversível.';
+
+
+            actions.innerHTML = `
+                <button type="button" onclick="performDelete(${id})" class="w-1/2 py-3 px-4 rounded-lg shadow-md text-sm font-medium text-black bg-red-500 hover:bg-red-600 transition duration-150 ease-in-out font-bold">
+                    Confirmar Exclusão
+                </button>
+                <button type="button" onclick="hideModal()" class="w-1/2 py-3 px-4 rounded-lg shadow-md text-sm font-medium text-white bg-gray-600 hover:bg-gray-700 transition duration-150 ease-in-out font-bold">
+                    Cancelar
+                </button>
+            `;
+        }
+
+        /** Realiza a exclusão após a confirmação **/
+        window.performDelete = function(id) {
+            projects = projects.filter(p => p.id !== id);
+            
+            selectedProjectId = null;
+            renderTimeline();
+            renderKanban(); // Atualiza ambas as views
+            drawStatusChart(); // Atualiza o gráfico
+            console.log(`Projeto ID ${id} excluído com sucesso.`);
+            hideModal();
+        };
+
+
+        // --- Funções de Manipulação de Dados (Project) ---
+
+        /** Adiciona um novo projeto a partir do formulário de Adicionar **/
+        window.addProject = function(event) {
+            event.preventDefault();
+            
+            const name = document.getElementById('new-project-name').value.trim();
+            const start = document.getElementById('new-start-date').value;
+            const end = document.getElementById('new-end-date').value;
+            const status = document.getElementById('new-status').value;
+            const urgency = document.getElementById('new-urgency').value; // Novo campo
+            const goal = document.getElementById('new-project-goal').value.trim();
+            const studio = document.getElementById('new-project-studio').value.trim();
+            const responsible = document.getElementById('new-project-responsible').value.trim();
+            
+            // Novos campos separados:
+            const scope = document.getElementById('new-project-scope').value.trim();
+            const resources = document.getElementById('new-project-resources').value.trim();
+            const notes = document.getElementById('new-project-notes').value.trim(); 
+
+            if (parseDate(start) > parseDate(end)) {
+                alert("Erro: A Data de Fim deve ser igual ou posterior à Data de Início.");
+                return;
+            }
+
+            const newProject = {
+                id: nextProjectId++,
+                name,
+                start,
+                end,
+                status,
+                urgency, // Novo campo
+                goal,
+                studio,
+                responsible: responsible || 'A Definir',
+                scope,
+                resources,
+                notes,
+                isExpanded: false,
+                tasks: [...stagingTasks] // Adiciona as tarefas da área de staging
+            };
+
+            projects.push(newProject);
+            
+            document.getElementById('add-form').reset();
+            stagingTasks = []; // Limpa tarefas em espera após a adição
+            hideAddModal();
+            renderTimeline(); // Redesenha a view ativa
+            renderKanban(); // Redesenha a view inativa (para garantir sincronia ao trocar)
+            drawStatusChart(); // Atualiza o gráfico
+            
+            // Abre o modal para visualização do novo projeto
+            selectProjectForEditing(newProject.id); 
+        }
+
+        /** Edita o projeto selecionado a partir do formulário de Edição **/
+        window.editProject = function(event) {
+            event.preventDefault();
+            
+            if (selectedProjectId === null) return;
+            
+            const projectIndex = projects.findIndex(p => p.id === selectedProjectId);
+            if (projectIndex === -1) return;
+
+            const start = document.getElementById('edit-start-date').value;
+            const end = document.getElementById('edit-end-date').value;
+
+            if (parseDate(start) > parseDate(end)) {
+                alert("Erro: A Data de Fim deve ser igual ou posterior à Data de Início.");
+                return;
+            }
+
+            // Atualiza o objeto do projeto
+            projects[projectIndex] = {
+                ...projects[projectIndex], // Mantém tasks e isExpanded
+                name: document.getElementById('edit-project-name').value.trim(),
+                start: start,
+                end: end,
+                status: document.getElementById('edit-status').value,
+                urgency: document.getElementById('edit-urgency').value, // Novo campo
+                goal: document.getElementById('edit-project-goal').value.trim(),
+                studio: document.getElementById('edit-project-studio').value.trim(),
+                responsible: document.getElementById('edit-project-responsible').value.trim() || 'A Definir',
+                scope: document.getElementById('edit-project-scope').value.trim(),
+                resources: document.getElementById('edit-project-resources').value.trim(),
+                notes: document.getElementById('edit-project-notes').value.trim()
+            };
+            
+            // Redesenha a Linha do Tempo, confirma e fecha o modal
+            renderTimeline();
+            renderKanban();
+            populateFilters();
+            drawStatusChart(); // Atualiza o gráfico
+            console.log(`Projeto ID ${selectedProjectId} - ${projects[projectIndex].name} atualizado com sucesso!`);
+            hideModal();
+        }
+        
+        // --- Funções de Tarefas (Task Management) ---
+        
+        /** Adiciona uma nova tarefa ao projeto selecionado no modal de Edição **/
+        window.addTaskToProject = function() {
+            if (selectedProjectId === null) return;
+            
+            const projectIndex = projects.findIndex(p => p.id === selectedProjectId);
+            if (projectIndex === -1) return;
+
+            const name = document.getElementById('new-task-name').value.trim();
+            const start = document.getElementById('new-task-start').value;
+            const end = document.getElementById('new-task-end').value;
+            const status = document.getElementById('new-task-status').value;
+            const responsible = document.getElementById('new-task-responsible').value.trim();
+            
+            if (!name || !start || !end) {
+                alert("Preencha Nome, Data de Início e Data de Fim para a nova tarefa.");
+                return;
+            }
+            if (parseDate(start) > parseDate(end)) {
+                alert("Erro: A Data de Fim da tarefa deve ser igual ou posterior à Data de Início.");
+                return;
+            }
+            
+            // Gerar um ID único para a task (ex: "parentId.taskCount+1")
+            const newTaskId = `${selectedProjectId}.${projects[projectIndex].tasks.length + 1}`;
+
+            const newTask = {
+                id: newTaskId,
+                name,
+                start,
+                end,
+                status,
+                responsible: responsible || 'A Definir'
+            };
+            
+            projects[projectIndex].tasks.push(newTask);
+            
+            // Limpa o formulário de adição de tarefas
+            document.getElementById('new-task-name').value = '';
+            document.getElementById('new-task-start').value = '';
+            document.getElementById('new-task-end').value = '';
+            document.getElementById('new-task-responsible').value = '';
+
+            // Atualiza a lista no modal e o gráfico
+            renderTasksListInModal(selectedProjectId);
+            renderTimeline();
+            renderKanban();
+            drawStatusChart(); // Atualiza o gráfico
+            console.log(`Nova tarefa "${name}" adicionada ao Projeto #${selectedProjectId}`);
+        }
+
+        /** Exclui uma tarefa pelo ID **/
+        function deleteTask(parentId, taskId) {
+            const projectIndex = projects.findIndex(p => p.id === parentId);
+            if (projectIndex === -1) return;
+
+            projects[projectIndex].tasks = projects[projectIndex].tasks.filter(t => t.id !== taskId);
+            
+            // Atualiza a lista no modal e o gráfico
+            renderTasksListInModal(parentId);
+            renderTimeline();
+            renderKanban();
+            drawStatusChart(); // Atualiza o gráfico
+            console.log(`Tarefa ${taskId} excluída do Projeto #${parentId}`);
+        }
+
+        // --- Lógica de Visualização da Linha do Tempo (Gantt) ---
+
+        /** Toggles expand/collapse state for a project **/
+        window.toggleExpand = function(projectId) {
+            const project = projects.find(p => p.id === projectId);
+            if (project && project.tasks && project.tasks.length > 0) {
+                project.isExpanded = !project.isExpanded;
+                renderTimeline();
+            }
+        }
+
+        /** Desenha a Linha do Tempo completa **/
+        function renderTimeline() {
+            // Limpa o conteúdo antes de desenhar
+            ganttChart.innerHTML = '';
+            
+            const filteredProjects = getFilteredProjects();
+
+            if (filteredProjects.length === 0) {
+                ganttChart.innerHTML = '<p class="text-gray-500 text-center py-8">Nenhum projeto encontrado com os filtros aplicados.</p>';
+                return;
+            }
+
+            // 1. Encontrar o início e o fim da escala de tempo
+            const allDates = filteredProjects.flatMap(p => [parseDate(p.start), parseDate(p.end), ...(p.tasks ? p.tasks.flatMap(t => [parseDate(t.start), parseDate(t.end)]) : [])]);
+            
+            // Força overallStartDate para MIN_CHART_START_DATE (2025-11-01)
+            const overallStartDate = MIN_CHART_START_DATE; 
+            
+            const overallEndDate = new Date(Math.max(...allDates));
+            overallEndDate.setDate(overallEndDate.getDate() + 7); // 7 dias de padding
+
+            const totalDaysSpan = dateDiffInDays(formatDateString(overallStartDate), formatDateString(overallEndDate));
+            const totalContentWidth = totalDaysSpan * PIXEL_PER_DAY;
+            
+            // 2. Desenhar os Marcadores de Mês e o Cabeçalho 
+            drawHeaders(overallStartDate, overallEndDate, totalContentWidth);
+            
+            // 3. Desenhar os Projetos e suas Tasks
+            filteredProjects.forEach((project) => {
+                // Desenha o Row principal
+                drawProjectRow(project, overallStartDate, totalContentWidth);
+            });
+            
+            // 4. Desenhar a Linha do Tempo de Hoje
+            drawTodayLine(overallStartDate, totalContentWidth);
+            
+            // Atualiza os dropdowns de filtro após renderização (para incluir novos valores se houver)
+            populateFilters(); 
+        }
+        
+        /** Desenha o Cabeçalho Sticky e os Rótulos dos Meses **/
+        function drawHeaders(overallStartDate, overallEndDate, totalContentWidth) {
+            const ganttHeaderRow = document.createElement('div');
+            // Estrutura flexível. A coluna da esquerda é sticky.
+            ganttHeaderRow.className = 'flex border-b-2 border-gray-700 font-semibold text-gray-400 sticky top-0 bg-card z-30';
+            ganttHeaderRow.style.minWidth = `${FIXED_NAME_WIDTH + totalContentWidth}px`; // Match total chart width
+            
+            // 1. Coluna Fixa para o Título da Linha (Projeto | Responsável)
+            const fixedHeaderCol = document.createElement('div');
+            // Usa largura fixa e sticky left-0
+            fixedHeaderCol.className = 'p-2 flex-shrink-0 sticky left-0 bg-card z-40 border-r border-gray-700'; 
+            fixedHeaderCol.style.width = `${FIXED_NAME_WIDTH}px`;
+            fixedHeaderCol.textContent = 'Projeto | Responsável';
+
+            // 2. Coluna de Rótulos de Mês (Scrollable)
+            const monthLabelsCol = document.createElement('div');
+            // Removendo flex-grow e contando com a largura total para forçar o scroll
+            monthLabelsCol.className = 'flex flex-shrink-0 p-0'; 
+            monthLabelsCol.style.width = `${totalContentWidth}px`; 
+
+            let monthIterator = new Date(overallStartDate.getFullYear(), overallStartDate.getMonth(), 1); // e.g., Nov 1, 2025
+
+            while (monthIterator < overallEndDate) {
+                const startOfMonth = new Date(monthIterator);
+                
+                // Calculate the start date for drawing (clipped to overallStartDate)
+                let segmentStart = new Date(startOfMonth);
+                if (segmentStart < overallStartDate) {
+                    segmentStart = overallStartDate;
+                }
+
+                // Calculate the end date for drawing (clipped to end of month or overallEndDate)
+                let segmentEnd = new Date(startOfMonth);
+                segmentEnd.setMonth(segmentEnd.getMonth() + 1);
+                segmentEnd.setDate(0); // Last day of the current month
+
+                if (segmentEnd > overallEndDate) {
+                    segmentEnd = overallEndDate;
+                }
+                
+                // Advance the iterator to the next month's start
+                monthIterator.setMonth(monthIterator.getMonth() + 1);
+
+                // Calculate days visible in this segment
+                let monthDays = dateDiffInDays(formatDateString(segmentStart), formatDateString(segmentEnd)) + 1;
+                
+                if (monthDays > 0) {
+                    const monthWidth = monthDays * PIXEL_PER_DAY;
+                    
+                    const label = document.createElement('div');
+                    label.className = 'text-xs text-center border-l border-gray-700 flex-shrink-0 pt-2 pb-2';
+                    label.style.width = `${monthWidth}px`;
+                    label.textContent = `${MONTH_NAMES[startOfMonth.getMonth()]} ${startOfMonth.getFullYear()}`;
+                    
+                    monthLabelsCol.appendChild(label);
+                }
+            }
+
+            ganttHeaderRow.appendChild(fixedHeaderCol);
+            ganttHeaderRow.appendChild(monthLabelsCol);
+            ganttChart.prepend(ganttHeaderRow);
+        }
+
+
+        /** Desenha a barra de um projeto individual, aplicando recorte (clipping) **/
+        function drawProjectRow(project, overallStartDate, totalContentWidth) {
+            const startDate = project.start;
+            const endDate = project.end;
+            const statusColor = STATUS_COLORS[project.status] || "bg-gray-400";
+            const barTextColor = project.status === 'Em Progresso' ? '#1a1a1a' : '#ffffff'; 
+            const statusTextColor = STATUS_TEXT_COLORS[project.status] || "text-gray-400";
+            
+            const projectStartDate = parseDate(startDate);
+            const projectEndDate = parseDate(endDate);
+            
+            // --- Lógica de Recorte (Clipping) ---
+            const chartStartDate = overallStartDate; 
+
+            let effectiveStartDate = projectStartDate;
+            let durationCutoffDays = 0;
+
+            // Se o projeto começou antes do início da visualização (Nov 1, 2025)
+            if (projectStartDate < chartStartDate) {
+                effectiveStartDate = chartStartDate;
+                // Dias a serem subtraídos da duração total (parte que já passou e não será exibida)
+                durationCutoffDays = dateDiffInDays(startDate, formatDateString(chartStartDate));
+            }
+            
+            // A duração total real do projeto
+            const trueDurationDays = dateDiffInDays(startDate, endDate) + 1; 
+            // A duração visível (se for negativo, o projeto já acabou, mas calculamos no mínimo 0)
+            const effectiveDurationDays = Math.max(0, trueDurationDays - durationCutoffDays); 
+
+            // Offset sempre é calculado a partir do chartStartDate até o effectiveStartDate (que será o próprio chartStartDate se o projeto foi recortado)
+            const offsetDays = dateDiffInDays(formatDateString(chartStartDate), formatDateString(effectiveStartDate));
+
+            const barWidth = effectiveDurationDays * PIXEL_PER_DAY;
+            const barOffset = offsetDays * PIXEL_PER_DAY;
+            // --- Fim da Lógica de Recorte ---
+
+            const row = document.createElement('div');
+            // Container principal para o projeto e suas tasks
+            row.className = 'group flex flex-col relative border-b border-[#444]'; 
+            
+            // Container para a linha principal (Nome + Barra)
+            const mainLine = document.createElement('div');
+            mainLine.className = 'gantt-row flex w-full relative';
+            // REMOVIDO: mainLine.onclick = () => selectProjectForEditing(project.id); (O clique agora é na área de texto)
+
+            // 1. Coluna de Nomes (FIXA HORIZONTALMENTE)
+            const nameCol = document.createElement('div');
+            // sticky left-0 mantém o nome no lugar durante a rolagem horizontal
+            nameCol.className = 'p-2 text-sm font-medium text-white flex justify-between items-center py-2 sticky left-0 bg-card z-40 border-r border-gray-700'; 
+            nameCol.style.width = `${FIXED_NAME_WIDTH}px`; // Largura fixa
+            nameCol.style.flexShrink = 0; // Evita que encolha
+            
+            let tooltipParts = [];
+            if (project.studio && project.studio.trim() !== '') {
+                tooltipParts.push(`Estúdio: ${project.studio}`);
+            }
+            if (project.goal && project.goal.trim() !== '') {
+                const maxLen = 100;
+                const truncatedGoal = project.goal.length > maxLen 
+                    ? project.goal.substring(0, maxLen) + '...'
+                    : project.goal;
+                tooltipParts.push(`Meta: ${truncatedGoal}`);
+            }
+            // Tooltip agora usa o Escopo
+            if (project.scope && project.scope.trim() !== '') {
+                const maxLen = 150;
+                const truncatedScope = project.scope.length > maxLen 
+                    ? project.scope.substring(0, maxLen) + '...'
+                    : project.scope;
+                tooltipParts.push(`Escopo: ${truncatedScope}`);
+            }
+            nameCol.title = tooltipParts.join(' | ');
+
+            const nameHeader = document.createElement('div');
+            nameHeader.className = 'flex items-center';
+
+            // --- NOVO: ÍCONE DE EXPANSÃO (APENAS TOGGLE) ---
+            if (project.tasks && project.tasks.length > 0) {
+                const toggleIconContainer = document.createElement('span');
+                // Container do ícone é a área clicável para expandir/recolher
+                toggleIconContainer.className = 'cursor-pointer text-lime-500 text-lg transform transition-transform mr-2 p-1 -m-1 rounded hover:bg-gray-700'; 
+                toggleIconContainer.style.minWidth = '20px';
+                
+                toggleIconContainer.innerHTML = project.isExpanded 
+                    ? `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="transform rotate-90"><polyline points="9 18 15 12 9 6"></polyline></svg>` 
+                    : `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
+                
+                // CRUCIAL: O clique no ícone SÓ chama toggleExpand
+                toggleIconContainer.onclick = (e) => {
+                    e.stopPropagation(); 
+                    toggleExpand(project.id);
+                };
+                nameHeader.appendChild(toggleIconContainer);
+            } else {
+                 // Espaçador para alinhamento
+                nameHeader.innerHTML += `<div class="w-[20px] mr-2"></div>`;
+            }
+            
+            // --- NOVO: WRAPPER PARA DETALHES (CLICÁVEL PARA MODAL) ---
+            const detailsWrapper = document.createElement('div');
+            detailsWrapper.className = 'project-details-area flex flex-col justify-center'; // Classe com cursor: pointer e hover
+            detailsWrapper.onclick = (e) => {
+                 // Este é o clique que deve abrir o modal
+                e.stopPropagation(); 
+                selectProjectForEditing(project.id);
+            };
+
+            const detailsHeader = document.createElement('div');
+            detailsHeader.className = 'flex items-center';
+            
+            // Adiciona TAG de Urgência
+            const urgencyTagClass = URGENCY_TAG_CLASSES[project.urgency] || URGENCY_TAG_CLASSES['Baixa'];
+            const urgencyTag = `<span class="tag-urgencia ${urgencyTagClass}">${project.urgency}</span>`;
+
+            detailsHeader.innerHTML = `
+                <!-- REMOVIDO ID: <div class="${statusTextColor} text-xs font-bold w-10 text-center mr-2">${project.id}</div> -->
+                <span class="truncate font-semibold">${project.name}</span>
+                ${urgencyTag}
+            `;
+
+            const responsibleDetail = document.createElement('div');
+            if (project.responsible && project.responsible.trim() !== '') {
+                // Ajuste o padding para compensar o Ícone
+                responsibleDetail.className = 'text-xs text-gray-300 truncate pl-[26px] pt-0.5'; 
+                responsibleDetail.textContent = `Resp: ${project.responsible}`;
+            }
+
+            detailsWrapper.appendChild(detailsHeader);
+            if (project.responsible && project.responsible.trim() !== '') {
+                detailsWrapper.appendChild(responsibleDetail);
+            }
+            
+            // Adiciona o ícone de expansão e o wrapper de detalhes na nameCol
+            nameCol.appendChild(nameHeader); // O nameHeader agora só tem o ícone e o espaçador
+            nameCol.appendChild(detailsWrapper); // O detailsWrapper tem o nome e o clique para o modal
+            
+            // 2. Coluna da Linha do Tempo (Scrollable)
+            const timelineCol = document.createElement('div');
+            timelineCol.className = 'relative h-10 flex-grow';
+            timelineCol.style.width = `${totalContentWidth}px`; // Largura do conteúdo scrollável
+            
+            const bar = document.createElement('div');
+            bar.className = `timeline-bar ${statusColor}`;
+            bar.style.width = `${barWidth}px`;
+            bar.style.left = `${barOffset}px`;
+            bar.style.color = barTextColor;
+            
+            const statusIcon = project.status === 'Concluído' ? '✓' : (project.status === 'Atrasado' ? '⚠️' : '•');
+            
+            bar.innerHTML = `
+                <span class="truncate pr-2" title="${project.name}">
+                    ${statusIcon} ${formatDateDisplay(startDate)} - ${formatDateDisplay(endDate)}
+                </span>
+            `;
+            
+            timelineCol.appendChild(bar);
+            
+            mainLine.appendChild(nameCol);
+            mainLine.appendChild(timelineCol);
+            
+            row.appendChild(mainLine); // Adiciona a linha principal ao row do projeto
+
+            // Container para as sub-tarefas
+            const tasksContainer = document.createElement('div');
+            // Usando classes Tailwind para controle de visibilidade
+            const tasksDisplayClass = (project.isExpanded && project.tasks && project.tasks.length > 0) ? 'flex' : 'hidden'; 
+            tasksContainer.className = `tasks-container ${tasksDisplayClass}`;
+            tasksContainer.id = `tasks-container-${project.id}`;
+
+            // Adiciona o container das tasks APÓS a linha principal
+            row.appendChild(tasksContainer); 
+
+            ganttChart.appendChild(row); // Adiciona o row completo (Projeto + Tasks) ao gráfico
+
+            // Se o projeto estiver expandido, renderiza as tarefas DENTRO do tasksContainer
+            if (project.isExpanded && project.tasks && project.tasks.length > 0) {
+                drawSubTasks(project, overallStartDate, totalContentWidth, tasksContainer);
+            }
+        }
+        
+        /** Desenha as sub-tarefas de um projeto expandido **/
+        function drawSubTasks(parentProject, overallStartDate, totalContentWidth, container) {
+            parentProject.tasks.forEach(task => {
+                const statusColor = STATUS_COLORS[task.status] || "bg-gray-600";
+                const barTextColor = task.status === 'Em Progresso' ? '#1a1a1a' : '#ffffff'; 
+                const statusTextColor = STATUS_TEXT_COLORS[task.status] || "text-gray-500";
+
+                const offsetDays = dateDiffInDays(formatDateString(overallStartDate), task.start);
+                const effectiveDurationDays = dateDiffInDays(task.start, task.end) + 1;
+
+                const barWidth = effectiveDurationDays * PIXEL_PER_DAY;
+                const barOffset = offsetDays * PIXEL_PER_DAY;
+
+                const row = document.createElement('div');
+                row.className = 'gantt-row task-row group cursor-pointer flex'; 
+                row.onclick = () => selectTaskDetails(parentProject.id, task.id);
+
+                // 1. Coluna de Nomes (Sticky + Indent)
+                const nameCol = document.createElement('div');
+                nameCol.className = 'p-2 text-xs text-gray-400 flex flex-col justify-center py-1 sticky left-0 task-row bg-[#333333] z-40 border-r border-gray-700'; 
+                nameCol.style.width = `${FIXED_NAME_WIDTH}px`;
+                nameCol.style.flexShrink = 0;
+                
+                const indent = '30px'; // Visual indent
+                nameCol.innerHTML = `
+                    <div class="flex items-center pl-[${indent}]">
+                        <span class="mr-2 ${statusTextColor}">•</span>
+                        <span class="truncate font-medium">${task.name}</span>
+                    </div>
+                    <div class="text-xs text-gray-500 truncate pl-[${parseInt(indent) + 26}px] pt-0.5">Resp: ${task.responsible || 'A Definir'}</div>
+                `;
+                nameCol.title = `Status: ${task.status} | Resp: ${task.responsible || 'A Definir'}`;
+
+                // 2. Coluna da Linha do Tempo (Scrollable)
+                const timelineCol = document.createElement('div');
+                timelineCol.className = 'relative h-10 flex-grow'; // Smaller height for task bar
+                timelineCol.style.width = `${totalContentWidth}px`;
+
+                const bar = document.createElement('div');
+                bar.className = `timeline-bar ${statusColor} h-6`; // Use h-6 for task bar height
+                bar.style.width = `${barWidth}px`;
+                bar.style.left = `${barOffset}px`;
+                bar.style.top = '4px'; // Center the bar visually
+                bar.style.color = barTextColor;
+                bar.innerHTML = `<span class="truncate pr-2">${formatDateDisplay(task.start)} - ${formatDateDisplay(task.end)}</span>`;
+                
+                timelineCol.appendChild(bar);
+
+                row.appendChild(nameCol);
+                row.appendChild(timelineCol);
+                
+                container.appendChild(row); // Adiciona a task ao container de tasks
+            });
+        }
+        
+        /** Desenha o Cabeçalho Sticky e os Rótulos dos Meses **/
+        function drawHeaders(overallStartDate, overallEndDate, totalContentWidth) {
+            const ganttHeaderRow = document.createElement('div');
+            // Estrutura flexível. A coluna da esquerda é sticky.
+            ganttHeaderRow.className = 'flex border-b-2 border-gray-700 font-semibold text-gray-400 sticky top-0 bg-card z-30';
+            ganttHeaderRow.style.minWidth = `${FIXED_NAME_WIDTH + totalContentWidth}px`; // Match total chart width
+            
+            // 1. Coluna Fixa para o Título da Linha (Projeto | Responsável)
+            const fixedHeaderCol = document.createElement('div');
+            // Usa largura fixa e sticky left-0
+            fixedHeaderCol.className = 'p-2 flex-shrink-0 sticky left-0 bg-card z-40 border-r border-gray-700'; 
+            fixedHeaderCol.style.width = `${FIXED_NAME_WIDTH}px`;
+            fixedHeaderCol.textContent = 'Projeto | Responsável';
+
+            // 2. Coluna de Rótulos de Mês (Scrollable)
+            const monthLabelsCol = document.createElement('div');
+            // Removendo flex-grow e contando com a largura total para forçar o scroll
+            monthLabelsCol.className = 'flex flex-shrink-0 p-0'; 
+            monthLabelsCol.style.width = `${totalContentWidth}px`; 
+
+            let monthIterator = new Date(overallStartDate.getFullYear(), overallStartDate.getMonth(), 1); // e.g., Nov 1, 2025
+
+            while (monthIterator < overallEndDate) {
+                const startOfMonth = new Date(monthIterator);
+                
+                // Calculate the start date for drawing (clipped to overallStartDate)
+                let segmentStart = new Date(startOfMonth);
+                if (segmentStart < overallStartDate) {
+                    segmentStart = overallStartDate;
+                }
+
+                // Calculate the end date for drawing (clipped to end of month or overallEndDate)
+                let segmentEnd = new Date(startOfMonth);
+                segmentEnd.setMonth(segmentEnd.getMonth() + 1);
+                segmentEnd.setDate(0); // Last day of the current month
+
+                if (segmentEnd > overallEndDate) {
+                    segmentEnd = overallEndDate;
+                }
+                
+                // Advance the iterator to the next month's start
+                monthIterator.setMonth(monthIterator.getMonth() + 1);
+
+                // Calculate days visible in this segment
+                let monthDays = dateDiffInDays(formatDateString(segmentStart), formatDateString(segmentEnd)) + 1;
+                
+                if (monthDays > 0) {
+                    const monthWidth = monthDays * PIXEL_PER_DAY;
+                    
+                    const label = document.createElement('div');
+                    label.className = 'text-xs text-center border-l border-gray-700 flex-shrink-0 pt-2 pb-2';
+                    label.style.width = `${monthWidth}px`;
+                    label.textContent = `${MONTH_NAMES[startOfMonth.getMonth()]} ${startOfMonth.getFullYear()}`;
+                    
+                    monthLabelsCol.appendChild(label);
+                }
+            }
+
+            ganttHeaderRow.appendChild(fixedHeaderCol);
+            ganttHeaderRow.appendChild(monthLabelsCol);
+            ganttChart.prepend(ganttHeaderRow);
+        }
+
+
+        /** Desenha uma linha vertical para indicar a data de hoje **/
+        function drawTodayLine(overallStartDate, totalContentWidth) {
+            const today = new Date();
+            const todayDateString = formatDateString(today);
+            
+            // Só desenha a linha do HOJE se HOJE for maior ou igual ao início do gráfico
+            if (today >= overallStartDate) {
+                const offsetDays = dateDiffInDays(formatDateString(overallStartDate), todayDateString);
+                const offsetPixels = offsetDays * PIXEL_PER_DAY;
+
+                const todayLine = document.createElement('div');
+                todayLine.className = 'absolute top-0 h-full border-l-2 border-red-500 pointer-events-none z-20';
+                // Posição ajustada pela largura fixa da coluna de nomes + offset do gráfico
+                todayLine.style.left = `${FIXED_NAME_WIDTH + offsetPixels}px`; 
+                todayLine.style.width = `2px`;
+                todayLine.style.height = '100%';
+                
+                const label = document.createElement('div');
+                label.className = 'absolute -top-6 left-1/3 transform -translate-x-1/2 text-xs font-bold text-red-400 bg-[#2d2d2d] px-1 rounded shadow';
+                label.textContent = 'HOJE';
+                todayLine.appendChild(label);
+
+                ganttChart.appendChild(todayLine);
+            }
+        }
+        
+        // --- Lógica de Visualização Kanban ---
+        
+        function dragStart(event) {
+            event.dataTransfer.setData("text/plain", event.target.dataset.projectId);
+            event.target.classList.add('opacity-50');
+            console.log(`Arrastando Projeto ID: ${event.target.dataset.projectId}`);
+        }
+
+        function dragEnd(event) {
+            event.target.classList.remove('opacity-50');
+        }
+
+        function dragOver(event) {
+            event.preventDefault(); // Permite que o drop ocorra
+            
+            // Adiciona destaque visual à coluna
+            let dropTarget = event.target.closest('.kanban-column');
+            if (dropTarget) {
+                 dropTarget.classList.add('drag-highlight');
+            }
+        }
+
+        function dragLeave(event) {
+             // Remove destaque visual ao sair da coluna
+            let dropTarget = event.target.closest('.kanban-column');
+            if (dropTarget) {
+                 dropTarget.classList.remove('drag-highlight');
+            }
+        }
+
+        function drop(event) {
+            event.preventDefault();
+            
+            let dropTarget = event.target.closest('.kanban-column');
+            if (!dropTarget) return;
+
+            dropTarget.classList.remove('drag-highlight');
+
+            const projectId = parseInt(event.dataTransfer.getData("text/plain"));
+            const newStatus = dropTarget.dataset.status;
+            
+            if (projectId && newStatus) {
+                updateProjectStatus(projectId, newStatus);
+            }
+        }
+        
+        function updateProjectStatus(projectId, newStatus) {
+            const projectIndex = projects.findIndex(p => p.id === projectId);
+            if (projectIndex !== -1) {
+                projects[projectIndex].status = newStatus;
+                
+                // Força a atualização de ambas as visualizações
+                renderTimeline();
+                renderKanban(); 
+                drawStatusChart(); // Atualiza o gráfico
+            }
+        }
+
+        function renderKanban() {
+            const kanbanBoard = document.getElementById('kanban-board');
+            kanbanBoard.innerHTML = '';
+            
+            const projectsByStatus = {};
+            KANBAN_STATUSES.forEach(status => {
+                projectsByStatus[status] = getFilteredProjects().filter(p => p.status === status);
+            });
+
+            KANBAN_STATUSES.forEach(status => {
+                const column = document.createElement('div');
+                column.className = 'kanban-column flex-shrink-0';
+                column.id = `kanban-col-${status.replace(/\s/g, '-')}`;
+                column.dataset.status = status; // Armazena o status para o drop
+                
+                // Adiciona manipuladores de eventos de drag and drop à coluna
+                column.ondragover = dragOver;
+                column.ondragleave = dragLeave;
+                column.ondrop = drop;
+                
+                const cardCount = projectsByStatus[status].length;
+                const statusClass = KANBAN_BORDER_CLASSES[status];
+                
+                column.innerHTML = `
+                    <h3 class="text-lg font-bold mb-4 text-white">${status} (${cardCount})</h3>
+                    <div id="kanban-cards-${status.replace(/\s/g, '-')}" class="min-h-[100px] space-y-3">
+                        <!-- Cards aqui -->
+                    </div>
+                `;
+                
+                const cardContainer = column.querySelector(`#kanban-cards-${status.replace(/\s/g, '-')}`);
+
+                projectsByStatus[status].forEach(project => {
+                    const card = document.createElement('div');
+                    card.className = `kanban-card ${statusClass}`;
+                    card.onclick = () => selectProjectForEditing(project.id);
+                    card.draggable = true; // Torna o cartão arrastável
+                    card.dataset.projectId = project.id; // Armazena o ID para o dragStart
+                    card.ondragstart = dragStart;
+                    card.ondragend = dragEnd;
+                    
+                    // Calcula o status de atraso
+                    const today = formatDateString(new Date());
+                    const isDelayed = project.status !== 'Concluído' && project.end < today;
+                    const delayIndicator = isDelayed ? '<span class="text-red-400 font-semibold ml-1">⚠️ Atrasado</span>' : '';
+                    
+                    // TAG de Urgência
+                    const urgencyTagClass = URGENCY_TAG_CLASSES[project.urgency] || URGENCY_TAG_CLASSES['Baixa'];
+                    const urgencyTag = `<span class="tag-urgencia ${urgencyTagClass}">${project.urgency}</span>`;
+
+
+                    card.innerHTML = `
+                        <div class="text-xs text-gray-400 mb-1 flex justify-between">
+                            <span class="flex items-center">${project.studio} ${urgencyTag}</span>
+                            <span class="font-semibold status-${project.status.replace(/\s/g, '')}">${project.status}</span>
+                        </div>
+                        <h4 class="font-bold text-white text-base truncate">${project.name} ${delayIndicator}</h4>
+                        <p class="text-xs text-gray-300 mt-1 truncate">${project.goal}</p>
+                        <p class="text-xs text-gray-500 mt-2">${formatDateDisplay(project.start)} - ${formatDateDisplay(project.end)}</p>
+                    `;
+                    
+                    cardContainer.appendChild(card);
+                });
+
+                kanbanBoard.appendChild(column);
+            });
+            
+            populateFilters(); // Atualiza filtros
+        }
+
+
+        // Adiciona a chamada de renderTimeline ao final do script para garantir que o gráfico seja desenhado
+        switchView(window.currentView);
+        drawStatusChart(); // Desenha o gráfico na inicialização
+    </script>
+</body>
+</html>
